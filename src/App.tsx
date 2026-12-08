@@ -1,6 +1,6 @@
 import { Routes, Route, useLocation } from "react-router-dom";
 import { Header } from "./layout/Header";
-import { Hero } from "./layout/Hero";
+import { Hero } from "./layout/HeroAna";
 import { FeaturedProducts } from "./layout/FeaturedProducts";
 import { Footer } from "./layout/Footer";
 import { ProductDetailPage } from "./pages/ProductDetailPage";
