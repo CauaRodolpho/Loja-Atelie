@@ -1,14 +1,15 @@
 import { useSearchParams } from 'react-router-dom';
-import { PRODUCTS, CATEGORY_ICONS } from '../data/products';
+import { useCatalog } from '../hooks/useCatalog';
 import { ProductCard } from '../components/ProductCard';
 
 export function CategoriesPage() {
+  const { products: PRODUCTS, categories: catalogCategories } = useCatalog();
   const [params, setParams] = useSearchParams();
   const category = params.get('cat') || 'todos';
   const query = (params.get('q') || '').trim();
   const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const filtered = PRODUCTS.filter(product => (category === 'todos' || product.category === category) && (!query || normalize(`${product.name} ${product.category}`).includes(normalize(query))));
-  const categories = [{ id: 'todos', title: 'Todos os produtos' }, ...Object.entries(CATEGORY_ICONS).map(([id, item]) => ({ id, title: item.title }))];
+  const categories = [{ id: 'todos', title: 'Todos os produtos' }, ...catalogCategories.map(item => ({ id: item.slug, title: item.name }))];
   return <section className="page-container py-8 sm:py-12">
     <div className="mb-8 text-center">
       <span className="font-handwritten text-2xl text-[#b93857]">Nosso catálogo</span>

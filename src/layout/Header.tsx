@@ -2,12 +2,13 @@ import { Heart, Menu, Search, ShoppingBag, X, Gift, Truck } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import logo from '../assets/logo1.webp';
-import { PRODUCTS } from '../data/products';
+import { useCatalog } from '../hooks/useCatalog';
 import { useCart } from '../hooks/useCart';
 import { useFavorites } from '../hooks/useFavorites';
 import { formatPrice } from '../utils/format';
 
 function ProductSearch({ id }: { id: string }) {
+  const { products: PRODUCTS } = useCatalog();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLFormElement>(null);
@@ -75,8 +76,8 @@ export function Header() {
         <Link to="/" onClick={() => setMobileOpen(false)} aria-label="AnaCraft — início" className="shrink-0"><img src={logo} alt="AnaCraft Ateliê" width="140" height="70" className="h-14 w-24 object-contain sm:w-32 xl:h-18 xl:w-36" /></Link>
         <div className="hidden min-w-0 flex-1 xl:block"><ProductSearch id="desktop-search" /></div>
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
-          <button type="button" onClick={() => { setMobileOpen(false); openFavorites(); }} aria-label={`Abrir favoritos (${totalFavorites})`} className="relative flex h-11 w-11 items-center justify-center rounded-full text-gray-700 hover:bg-pink-50"><Heart className="h-6 w-6" />{totalFavorites > 0 && <span className="counter">{totalFavorites > 99 ? '99+' : totalFavorites}</span>}</button>
-          <button type="button" onClick={() => { setMobileOpen(false); openCart(); }} aria-label={`Abrir carrinho (${totalItems})`} className="relative flex h-11 w-11 items-center justify-center rounded-full text-gray-700 hover:bg-pink-50"><ShoppingBag className="h-6 w-6" />{totalItems > 0 && <span className="counter">{totalItems > 99 ? '99+' : totalItems}</span>}</button>
+          <button type="button" onClick={() => { setMobileOpen(false); openFavorites(); }} aria-label={`Abrir favoritos (${totalFavorites})`} className="relative flex h-11 w-11 items-center justify-center rounded-full text-gray-700 hover:bg-pink-50"><Heart strokeWidth={1.6} className={totalFavorites > 0 ? "h-6 w-6 text-[#b93857] fill-pink-100" : "h-6 w-6 text-[#b93857]"} />{totalFavorites > 0 && <span className="counter">{totalFavorites > 99 ? '99+' : totalFavorites}</span>}</button>
+          <button type="button" onClick={() => { setMobileOpen(false); openCart(); }} aria-label={`Abrir sacola de encomendas (${totalItems})`} className="relative flex h-11 w-11 items-center justify-center rounded-full text-gray-700 hover:bg-pink-50"><ShoppingBag strokeWidth={1.6} className="h-6 w-6 text-[#b93857]" />{totalItems > 0 && <span className="counter">{totalItems > 99 ? '99+' : totalItems}</span>}</button>
           <button ref={menuButton} type="button" onClick={() => setMobileOpen(value => !value)} aria-expanded={mobileOpen} aria-controls="mobile-navigation" aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'} className="flex h-11 w-11 items-center justify-center rounded-xl text-gray-700 hover:bg-pink-50 xl:hidden">{mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}</button>
         </div>
       </div>

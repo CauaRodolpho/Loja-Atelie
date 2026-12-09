@@ -7,7 +7,12 @@ interface CustomizationOption {
 }
 
 interface Product {
+  regularPrice?: number;
+  salePrice?: number | null;
+  packages?: ProductPackage[];
+  customizationMode?: 'SITE' | 'WHATSAPP' | 'NONE';
   productId: string;
+  isActive?: boolean;
   name: string;
   description: string;
   price: number;
@@ -24,6 +29,11 @@ interface Product {
 }
 
 interface CartItem {
+  packageId?: string;
+  package?: ProductPackage;
+  unitPrice?: number;
+  priceChanged?: boolean;
+  needsReview?: boolean;
   product: Product;
   quantity: number;
   customValues: { [key: string]: string }; // Armazena os valores personalizados para cada opção
@@ -48,6 +58,8 @@ interface HeroSlide {
 }
 
 
+export type ProductPackage = { id: string; label: string; units: number; price: number; salePrice?: number | null; isActive: boolean };
+export type StoreSettings = { whatsapp: string; depositPercent: number; guidanceMessage: string; paymentInstructions: string };
 export type { Product, CustomizationOption, CartItem, HeroSlide, };
 
 export interface OrderDetails {

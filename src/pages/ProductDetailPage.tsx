@@ -1,3 +1,6 @@
+import { ProductPrice } from '../components/ProductPrice';
+import { packagePrice } from '../utils/commercial';
+import { formatPrice } from '../utils/format';
 import { useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
@@ -9,12 +12,13 @@ import {
   Heart,
 } from "lucide-react";
 import { InstagramIcon } from "../components/InstagramIcon";
-import { PRODUCTS } from "../data/products";
+import { useCatalog } from '../hooks/useCatalog';
 import type { CustomizationOption } from "../types";
 import { useCart } from "../hooks/useCart";
 import { useFavorites } from "../hooks/useFavorites";
 
 export const ProductDetailPage = () => {
+  const { products: PRODUCTS } = useCatalog();
   const { addToCart } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
 
@@ -26,7 +30,8 @@ export const ProductDetailPage = () => {
   );
 
   const [quantity, setQuantity] = useState<number>(product?.minQuantity || 1);
-  const [customValues, setCustomValues] = useState<Record<string, string>>({});
+  const [customValues, setCustomValues] = useState<Record<string, string>>(() => Object.fromEntries((product?.customizationOptions ?? []).filter(option => option.type === 'color').map(option => [option.id, '#ffffff'])));
+  const [packageId, setPackageId] = useState('');
   const [isAdded, setIsAdded] = useState(false);
   const [customizationError, setCustomizationError] = useState("");
 
@@ -49,19 +54,24 @@ export const ProductDetailPage = () => {
     );
   }
 
+  const selectedPackage = product.packages?.find(p => p.id === packageId && p.isActive);
+  const minimum = selectedPackage ? 1 : product.minQuantity;
+  const maximum = Math.floor(10000 / (selectedPackage?.units ?? 1));
+  const mode = product.customizationMode ?? 'SITE';
+  const displayPrice = selectedPackage ? packagePrice(selectedPackage) : product.price;
   const handleCustomChange = (optionId: string, value: string) => {
     setCustomValues((prev) => ({ ...prev, [optionId]: value }));
     setCustomizationError("");
   };
 
   const handleAddToCart = () => {
-    const missing = product.customizationOptions.find(option => option.required && !customValues[option.id]?.trim());
+    const missing = mode === 'SITE' && product.customizationOptions.find(option => option.required && !customValues[option.id]?.trim());
     if (missing) {
       setCustomizationError(`Preencha o campo: ${missing.label}.`);
       document.getElementById(`custom-${missing.id}`)?.focus();
       return;
     }
-    addToCart(product, quantity, customValues);
+    addToCart(product, Math.max(minimum, Math.min(maximum, quantity)), mode === 'SITE' ? customValues : {}, '', packageId || undefined);
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 2500);
   };
@@ -87,6 +97,8 @@ export const ProductDetailPage = () => {
               />
               <button
                 onClick={() => toggleFavorite(product)}
+                aria-pressed={isFavorite(product.productId)}
+                aria-label={isFavorite(product.productId) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
                 className="absolute top-4 right-4 p-3 rounded-full bg-white/80 backdrop-blur-md shadow-md hover:bg-white transition-colors cursor-pointer"
                 title={
                   isFavorite(product.productId)
@@ -145,15 +157,15 @@ export const ProductDetailPage = () => {
 
             <div className="flex flex-wrap items-baseline gap-3 pb-4 border-b border-pink-100">
               <span className="text-3xl sm:text-4xl font-extrabold text-[#b93857]">
-                R$ {product.price.toFixed(2).replace(".", ",")}
+                {selectedPackage ? <><span className="text-lg">{selectedPackage.salePrice != null && <del className="mr-2 text-gray-500">{formatPrice(selectedPackage.price)}</del>}</span>{formatPrice(displayPrice)}</> : <ProductPrice product={product} />}
               </span>
-              {product.minQuantity > 1 && (
+              {!selectedPackage && product.minQuantity > 1 && (
                 <span className="text-xs text-gray-400 font-medium">
                   (Mínimo de {product.minQuantity} unidades)
                 </span>
               )}
             </div>
-            {product.customizationOptions?.length > 0 && (
+            {mode === 'SITE' && product.customizationOptions?.length > 0 && (
               <div className="flex flex-col gap-4 py-2">
                 <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wider">
                   Personalize seu produto
@@ -183,9 +195,13 @@ export const ProductDetailPage = () => {
                       </select>
                     )}
 
+                    {option.type === "color" && (
+                      <input type="color" id={`custom-${option.id}`} value={customValues[option.id] || '#ffffff'} onChange={e => handleCustomChange(option.id, e.target.value)} className="min-h-12 w-full rounded-xl border border-pink-200 p-2" />
+                    )}
                     {option.type === "text" && (
                       <input
                         type="text"
+                        maxLength={500}
                         id={`custom-${option.id}`}
                         value={customValues[option.id] || ""}
                         placeholder="Digite a frase personalizada..."
@@ -199,6 +215,10 @@ export const ProductDetailPage = () => {
                 ))}
               </div>
             )}
+            {!!product.packages?.some(pack => pack.isActive) && <label className="field-label">Escolha a quantidade do pacote<select className="field-input mt-2" value={packageId} onChange={e => { const pack = product.packages?.find(p => p.id === e.target.value); setPackageId(e.target.value); setQuantity(pack ? 1 : product.minQuantity); }}><option value="">Unidade avulsa — {formatPrice(product.price)}</option>{product.packages.filter(p => p.isActive).map(pack => <option key={pack.id} value={pack.id}>{pack.label} · {pack.units} unidades · {formatPrice(packagePrice(pack))}{pack.salePrice != null ? ' · Oferta' : ''}</option>)}</select></label>}
+            {selectedPackage && <p className="rounded-xl bg-pink-50 p-3 text-sm font-bold text-[#a12d49]">{quantity} kit(s) de {selectedPackage.units} unidades — {quantity * selectedPackage.units} unidades no total · {formatPrice(Math.round(displayPrice * 100) * quantity / 100)}</p>}
+            {mode === 'WHATSAPP' && <p className="rounded-xl bg-pink-50 p-4 text-sm text-gray-700">A personalização será combinada pelo WhatsApp. Depois de registrar a encomenda, envie suas fotos e referências diretamente à Ana na conversa.</p>}
+            {mode === 'NONE' && <p className="text-sm text-gray-600">Este produto não precisa de personalização.</p>}
             {customizationError && (
               <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
                 {customizationError}
@@ -209,10 +229,10 @@ export const ProductDetailPage = () => {
               <div className="flex items-center justify-between border border-pink-200 rounded-full bg-white px-4 py-2 shrink-0">
                 <button
                   aria-label="Diminuir quantidade"
-                  disabled={quantity <= product.minQuantity}
+                  disabled={quantity <= minimum}
                   onClick={() =>
                     setQuantity((prev) =>
-                      Math.max(product.minQuantity || 1, prev - 1)
+                      Math.max(minimum, prev - 1)
                     )
                   }
                   className="text-lg font-bold text-gray-500 hover:text-[#b93857] w-11 h-11 flex items-center justify-center cursor-pointer"
@@ -224,7 +244,7 @@ export const ProductDetailPage = () => {
                 </span>
                 <button
                   aria-label="Aumentar quantidade"
-                  onClick={() => setQuantity((prev) => prev + 1)}
+                  disabled={quantity >= maximum} onClick={() => setQuantity((prev) => Math.min(maximum, prev + 1))}
                   className="text-lg font-bold text-gray-500 hover:text-[#b93857] w-11 h-11 flex items-center justify-center cursor-pointer"
                 >
                   +
@@ -248,7 +268,7 @@ export const ProductDetailPage = () => {
                 ) : (
                   <>
                     <ShoppingBag className="w-5 h-5" />
-                    <span>Adicionar ao Carrinho</span>
+                    <span>Adicionar à sacola</span>
                   </>
                 )}
               </button>

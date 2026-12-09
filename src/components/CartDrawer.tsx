@@ -1,149 +1,46 @@
-import { useDialog } from "../hooks/useDialog";
-import { ShoppingBag, X, Trash2, Plus, Minus, ArrowRight } from "lucide-react";
-import { useCart } from "../hooks/useCart";
-import { Link } from "react-router-dom";
-
-export const CartDrawer = () => {
-  const { isCartOpen, closeCart, cart, removeFromCart, updateQuantity, subtotal, totalItems } = useCart();
-
-  const dialogRef = useDialog(isCartOpen, closeCart);
-
-  if (!isCartOpen) return null;
-
-  return (
-    <div className="fixed inset-0 z-[60] overflow-hidden">
-      <div 
-        onClick={closeCart}
-        className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
-      />
-
-      <div className="fixed inset-y-0 right-0 max-w-full flex">
-        <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="cart-title" tabIndex={-1} className="drawer bg-white shadow-2xl flex flex-col border-l border-pink-100">
-          <div className="p-4 shrink-0 bg-pink-50/50 border-b border-pink-100 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ShoppingBag className="w-5 h-5 text-[#FF6987]" />
-              <h2 id="cart-title" className="text-lg font-bold text-gray-800">Seu Carrinho</h2>
-              <span className="bg-[#b93857] text-white text-xs font-bold px-2 py-0.5 rounded-full">
-                {totalItems}
-              </span>
-            </div>
-            <button
-              onClick={closeCart}
-              aria-label="Fechar painel"
-              className="h-11 w-11 flex items-center justify-center text-gray-500 hover:text-gray-700 rounded-full hover:bg-pink-100/50 transition-colors cursor-pointer"
-            >
-              <X className="w-6 h-6" />
-            </button>
-          </div>
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 flex flex-col gap-4">
-            {cart.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center gap-3 text-gray-500 py-12">
-                <div className="w-16 h-16 bg-pink-50 rounded-full flex items-center justify-center text-[#FF6987]">
-                  <ShoppingBag className="w-8 h-8" />
-                </div>
-                <p className="font-semibold text-gray-700">Seu carrinho está vazio 🌸</p>
-                <p className="text-xs text-gray-400 max-w-xs">
-                  Navegue pelo catálogo e adicione os mimos perfeitos para você!
-                </p>
-                <button
-                  onClick={closeCart}
-                  className="mt-2 bg-[#b93857] text-white px-6 py-2 rounded-full text-xs font-bold hover:bg-[#982d47] transition-colors shadow-sm cursor-pointer"
-                >
-                  Continuar Comprando
-                </button>
-              </div>
-            ) : (
-              cart.map((item, index) => (
-                <div
-                  key={index}
-                  className="flex gap-3 p-3 bg-pink-50/30 rounded-2xl border border-pink-100/60 relative group"
-                >
-                  <img
-                    src={item.product.imageUrl}
-                    alt={item.product.name}
-                    className="w-16 h-16 object-cover rounded-xl border border-pink-100 shrink-0"
-                  />
-                  <div className="flex-1 flex flex-col justify-between min-w-0">
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <h4 className="text-sm font-bold text-gray-800 line-clamp-2">
-                          {item.product.name}
-                        </h4>
-                        <button
-                          onClick={() => removeFromCart(index)}
-                          className="text-gray-500 hover:text-red-600 h-11 w-11 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                          title="Remover item"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                      {Object.keys(item.customValues).length > 0 && (
-                        <div className="mt-1 flex flex-col gap-0.5 text-sm text-gray-600 bg-white/80 p-1.5 rounded-lg border border-pink-100">
-                          {Object.entries(item.customValues).map(([key, value]) => (
-                            <span key={key} className="break-words">
-                              <strong>{item.product.customizationOptions.find(option => option.id === key)?.label ?? key}:</strong> {value}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
-                      <span className="text-xs font-bold text-[#FF6987]">
-                        R$ {item.totalPrice.toFixed(2).replace(".", ",")}
-                      </span>
-
-                      <div className="flex items-center border border-pink-200 rounded-full bg-white px-2 py-0.5">
-                        <button
-                          onClick={() => updateQuantity(index, item.quantity - 1)}
-                          disabled={item.quantity <= item.product.minQuantity}
-                          aria-label={`Diminuir quantidade de ${item.product.name}`}
-                          className="text-gray-600 hover:text-[#b93857] w-11 h-11 flex items-center justify-center cursor-pointer"
-                        >
-                          <Minus className="w-4 h-4" />
-                        </button>
-                        <span className="px-2 text-xs font-bold text-gray-700">
-                          {item.quantity}
-                        </span>
-                        <button
-                          onClick={() => updateQuantity(index, item.quantity + 1)}
-                          aria-label={`Aumentar quantidade de ${item.product.name}`}
-                          className="text-gray-600 hover:text-[#b93857] w-11 h-11 flex items-center justify-center cursor-pointer"
-                        >
-                          <Plus className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-          {cart.length > 0 && (
-            <div className="p-4 shrink-0 border-t border-pink-100 bg-white flex flex-col gap-3 shadow-lg">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-600 font-medium">Subtotal</span>
-                <span className="text-lg font-extrabold text-[#FF6987]">
-                  R$ {subtotal.toFixed(2).replace(".", ",")}
-                </span>
-              </div>
-
-              <p className="text-[11px] text-gray-400 text-center">
-                Produção sob encomenda. Frete a combinar com o ateliê.
-              </p>
-
-              <Link
-                to="/checkout"
-                onClick={closeCart}
-                className="w-full bg-[#b93857] hover:bg-[#982d47] text-white py-3 px-4 rounded-full text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>Finalizar Pedido</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          )}
-
-        </div>
-      </div>
+import { quantityDescription, linePrice } from '../utils/commercial';
+import { useState } from 'react';
+import { ShoppingBag, Trash2, Plus, Minus, ArrowRight, Pencil, Check, Heart, PackageCheck, MessageCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useCart } from '../hooks/useCart';
+import { ShopModal } from './ShopModal';
+import { formatPrice } from '../utils/format';
+import type { CartItem } from '../types';
+function CartLine({ item, index }: { item: CartItem; index: number }) {
+  const { removeFromCart, updateQuantity, updateCustomization } = useCart();
+  const [editing, setEditing] = useState(false);
+  const [values, setValues] = useState(item.customValues);
+  const unavailable = item.product.isActive === false;
+  return <article className="cart-line">
+    <img src={item.product.imageUrl} alt={item.product.name} className="cart-line-photo" />
+    <div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><h3 className="font-bold">{item.product.name}</h3><button onClick={() => removeFromCart(index)} className="shop-icon-button shrink-0" aria-label={'Remover ' + item.product.name + ' da sacola'}><Trash2 size={18} strokeWidth={1.6} aria-hidden="true" /></button></div>
+      {editing ? <form className="cart-custom-form" onSubmit={event => { event.preventDefault(); updateCustomization(index, values); setEditing(false); }}>
+        {item.product.customizationOptions.map(option => <label key={option.id} className="field-label">{option.label}{option.required ? ' *' : ''}{option.type === 'select' ? <select className="field-input mt-1" required={option.required} value={values[option.id] ?? ''} onChange={e => setValues(previous => ({ ...previous, [option.id]: e.target.value }))}><option value="">Selecione</option>{option.options?.map(value => <option key={value}>{value}</option>)}</select> : <input className="field-input mt-1" type={option.type === 'color' ? 'color' : 'text'} required={option.required} maxLength={500} value={values[option.id] ?? (option.type === 'color' ? '#ffffff' : '')} onChange={e => setValues(previous => ({ ...previous, [option.id]: e.target.value }))} />}</label>)}
+        <div className="flex flex-wrap gap-2"><button className="shop-secondary" type="submit"><Check size={17} aria-hidden="true" />Salvar personalização</button><button type="button" className="shop-text-link" onClick={() => setEditing(false)}>Cancelar</button></div>
+      </form> : <>
+        {!!Object.keys(item.customValues).length && <dl className="cart-custom-values">{Object.entries(item.customValues).map(([key, value]) => <div key={key}><dt>{item.product.customizationOptions.find(option => option.id === key)?.label ?? key}:</dt><dd>{value}</dd></div>)}</dl>}
+        {!unavailable && (item.product.customizationMode ?? 'SITE') === 'SITE' && !!item.product.customizationOptions.length && <button className="shop-text-link" onClick={() => { setValues(Object.fromEntries(item.product.customizationOptions.map(option => [option.id, item.customValues[option.id] ?? (option.type === 'color' ? '#ffffff' : '')]))); setEditing(true); }}><Pencil size={15} aria-hidden="true" />Editar personalização</button>}
+      </>}
+      {item.package && <p className="text-sm font-bold text-[#a12d49]">{item.package.label} · {quantityDescription(item)}</p>}
+      {item.priceChanged && <p className="text-sm text-amber-800">Preço ou composição atualizados. Confira o novo valor.</p>}
+      {item.product.customizationMode === 'WHATSAPP' && <p className="text-sm text-gray-600">Personalização e fotos serão combinadas com a Ana no WhatsApp.</p>}
+      {unavailable && <p className="mt-2 text-sm text-red-800">Produto indisponível. Remova-o para continuar.</p>}
+      {item.needsReview && !editing && <p className="mt-2 text-sm text-red-800">As opções mudaram. Revise a personalização.</p>}
+      <div className="cart-line-bottom"><div><p className="shop-price">{formatPrice(item.totalPrice)}</p><p className="text-xs text-gray-600">{formatPrice(linePrice(item))} / {item.packageId ? 'kit' : 'unidade'}</p></div><div className="shop-quantity"><button disabled={item.quantity <= (item.packageId ? 1 : item.product.minQuantity) || unavailable} onClick={() => updateQuantity(index, item.quantity - 1)} aria-label={'Diminuir quantidade de ' + item.product.name}><Minus size={16} aria-hidden="true" /></button><span aria-live="polite">{item.quantity}</span><button disabled={item.quantity >= Math.floor(10000 / (item.package?.units ?? 1)) || unavailable} onClick={() => updateQuantity(index, item.quantity + 1)} aria-label={'Aumentar quantidade de ' + item.product.name}><Plus size={16} aria-hidden="true" /></button></div></div>
     </div>
-  );
+  </article>;
+}
+export const CartDrawer = () => {
+  const { isCartOpen, closeCart, cart, subtotal, totalItems } = useCart();
+  const unavailable = cart.some(item => item.product.isActive === false || item.needsReview);
+  return <ShopModal open={isCartOpen} onClose={closeCart} title="Sua sacola de encomendas" subtitle="Cada detalhe pensado para deixar seu mimo do seu jeito." id="cart-title" icon={<ShoppingBag size={26} strokeWidth={1.6} />} count={totalItems}>
+    {!cart.length ? <div className="shop-modal-scroll"><div className="shop-empty"><span className="shop-empty-icon"><ShoppingBag size={44} strokeWidth={1.4} aria-hidden="true" /></span><h3>Sua próxima encomenda começa aqui</h3><p>Escolha um mimo, personalize com carinho e guarde na sacola.</p><Link to="/catalogo" onClick={closeCart} className="shop-primary">Explorar catálogo <ArrowRight size={18} aria-hidden="true" /></Link></div></div> : <div className="cart-modal-layout">
+      <div className="cart-items shop-modal-scroll">{cart.map((item, index) => <CartLine key={item.product.productId + JSON.stringify(item.customValues) + index} item={item} index={index} />)}<Link to="/catalogo" onClick={closeCart} className="shop-text-link mt-4"><Plus size={17} aria-hidden="true" />Escolher mais mimos</Link></div>
+      <aside className="cart-summary"><h3 className="text-lg font-extrabold">Resumo da encomenda</h3><div className="flex justify-between gap-3 mt-5 text-sm"><span>Produtos ({totalItems})</span><span>{formatPrice(subtotal)}</span></div><div className="flex justify-between gap-3 mt-3 text-sm text-gray-600"><span>Entrega</span><span>A combinar</span></div><div className="cart-estimate"><span>Valor estimado</span><strong>{formatPrice(subtotal)}</strong></div><p className="text-sm text-gray-600">Produção sob encomenda. Prazo, frete e pagamento combinados com o ateliê.</p>
+        {unavailable ? <p role="status" className="mt-4 text-sm text-red-800">Revise os itens sinalizados para continuar.</p> : <Link to="/encomenda" onClick={closeCart} className="shop-primary mt-5">Revisar encomenda <ArrowRight size={18} aria-hidden="true" /></Link>}
+        <ul className="cart-reassurance"><li><Heart size={17} aria-hidden="true" />Feito com carinho, do seu jeito</li><li><PackageCheck size={17} aria-hidden="true" />Pedido registrado no ateliê</li><li><MessageCircle size={17} aria-hidden="true" />Finalização pelo WhatsApp</li></ul>
+      </aside>
+    </div>}
+    {!!cart.length && !unavailable && <footer className="cart-mobile-action"><span>Valor estimado<strong>{formatPrice(subtotal)}</strong></span><Link to="/encomenda" onClick={closeCart} className="shop-primary">Revisar encomenda <ArrowRight size={18} aria-hidden="true" /></Link></footer>}
+  </ShopModal>;
 };

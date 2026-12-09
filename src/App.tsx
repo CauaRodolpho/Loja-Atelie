@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { Header } from "./layout/Header";
 import { Hero } from "./layout/HeroAna";
 import { FeaturedProducts } from "./layout/FeaturedProducts";
@@ -42,7 +42,8 @@ export default function App() {
             />
             <Route path="/catalogo" element={<CategoriesPage />} />
             <Route path="/produto/:productId" element={<ProductDetailPage key={pathname} />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/encomenda" element={<CheckoutPage />} />
+            <Route path="/checkout" element={<Navigate to="/encomenda" replace />} />
             <Route path="/pedido-confirmado" element={<OrderSuccessPage />} />
             <Route path="/sobre" element={<AboutPage />} />
             <Route path="*" element={<NotFoundPage />} />

@@ -1,19 +1,28 @@
-import { CheckCircle2, ArrowRight } from 'lucide-react';
+import { useEffect } from 'react';
+import { CheckCircle2, MessageCircle } from 'lucide-react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import type { OrderDetails } from '../types';
+import type { SavedOrder } from './CheckoutPage';
+import { assetUrl } from '../api';
 import { formatPrice } from '../utils/format';
-
+function restore(): SavedOrder | null { try { return JSON.parse(sessionStorage.getItem('anacraft_last_order') ?? 'null'); } catch { return null; } }
 export function OrderSuccessPage() {
   const { state } = useLocation();
-  const order = state as OrderDetails | null;
-  if (!order?.cart || !order.formData) return <Navigate to="/catalogo" replace />;
-  return <section className="page-container py-8 sm:py-12"><div className="mx-auto max-w-3xl rounded-3xl border border-pink-100 bg-white p-5 shadow-sm sm:p-8">
-    <div className="text-center"><CheckCircle2 className="mx-auto h-14 w-14 text-emerald-600" /><p className="mt-4 text-sm font-bold text-[#b93857]">{order.orderNumber}</p><h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">Pedido de demonstração concluído!</h1><p className="mt-3 text-base leading-relaxed text-gray-600">Obrigado por conhecer o AnaCraft, {order.formData.name}.</p></div>
-    <h2 className="mb-4 mt-8 text-lg font-bold">Seus produtos</h2>
-    <ul className="space-y-4">{order.cart.map((item, index) => <li key={index} className="flex items-start gap-3 rounded-2xl bg-pink-50/50 p-3 sm:p-4"><img src={item.product.imageUrl} alt="" width="64" height="64" className="h-16 w-16 shrink-0 rounded-xl object-cover" /><div className="min-w-0 flex-1"><h3 className="text-sm font-bold sm:text-base">{item.product.name}</h3><p className="mt-1 text-sm text-gray-600">{item.quantity} unidade(s) · {formatPrice(item.totalPrice)}</p>{Object.entries(item.customValues).map(([key, value]) => <p key={key} className="mt-1 break-words text-sm text-gray-600">{item.product.customizationOptions.find(option => option.id === key)?.label ?? key}: {value}</p>)}</div></li>)}</ul>
-    <dl className="mt-6 space-y-3 border-t border-pink-100 pt-5 text-sm"><div className="flex flex-wrap justify-between gap-2"><dt>Recebimento</dt><dd>{order.deliveryMethod === 'pickup' ? 'Retirada no ateliê' : 'Entrega no endereço'}</dd></div><div className="flex flex-wrap justify-between gap-2 text-lg font-bold"><dt>Total dos produtos</dt><dd className="text-[#b93857]">{formatPrice(order.subtotal)}</dd></div></dl>
-    <p className="mt-3 text-sm text-gray-500">{order.deliveryMethod === 'delivery' ? 'Frete não incluído no total da simulação.' : 'Retirada simulada, sem frete.'}</p>
-    <p className="mt-6 rounded-xl bg-pink-50 p-4 text-sm leading-relaxed text-gray-600">Você concluiu uma compra demonstrativa. Nenhum pagamento foi realizado e nenhum pedido real foi enviado.</p>
-    <Link to="/catalogo" className="mt-8 flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#b93857] px-5 py-3 font-bold text-white">Continuar explorando <ArrowRight className="h-4 w-4" /></Link>
+  const order = (state as SavedOrder | null) ?? restore();
+  const valid = order && /^AC-\d+$/.test(order.orderNumber) && Array.isArray(order.items) && /^https:\/\/wa\.me\/55\d+\?text=/.test(order.whatsappUrl);
+  const url = valid ? order.whatsappUrl : '';
+  useEffect(() => {
+    if (!url) return;
+    const key = `anacraft_redirected_${order?.orderNumber}`;
+    try { if (sessionStorage.getItem(key)) return; } catch { /* Fall back to a single attempt per mount. */ }
+    const timer = window.setTimeout(() => { try { sessionStorage.setItem(key, '1'); } catch { /* Optional persistence. */ } window.location.assign(url); }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [url, order?.orderNumber]);
+  if (!valid) return <Navigate to="/catalogo" replace />;
+  return <section className="page-container py-10"><div className="mx-auto max-w-2xl rounded-3xl border border-pink-100 bg-white p-6 sm:p-9">
+    <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-700" /><h1 className="mt-5 text-center text-3xl font-extrabold">Solicitação de encomenda salva!</h1><p className="mt-3 text-center text-2xl font-bold text-[#b93857]">{order.orderNumber}</p>
+    <p className="mt-5 text-gray-700">{order.customerName}, a dona já pode encontrar seu pedido por esse número. Estamos abrindo o WhatsApp: envie a mensagem para combinar os próximos passos.</p>
+    <a href={order.whatsappUrl} className="mt-6 flex min-h-12 items-center justify-center gap-2 rounded-full bg-emerald-700 px-5 py-3 font-bold text-white"><MessageCircle size={20} />Abrir WhatsApp novamente</a>
+    <p className="mt-3 text-sm text-gray-600">Se o WhatsApp não abrir, use o botão acima. Seu pedido já está salvo e aguarda confirmação. Nenhum pagamento foi realizado.</p>
+    <h2 className="mt-8 text-lg font-bold">Resumo da encomenda</h2><ul className="mt-4 space-y-4">{order.items.map(item => <li key={item.id} className="flex gap-3 rounded-xl bg-pink-50 p-3"><img src={assetUrl(item.imageUrl)} alt="" className="h-14 w-14 rounded-lg object-cover" /><div><h3 className="font-bold">{item.quantity}x {item.name}</h3>{item.packageLabel && <p>{item.packageLabel} · {item.quantity} kit(s) de {item.unitsPerPackage ?? 1} unidades — {item.quantity * (item.unitsPerPackage ?? 1)} unidades no total</p>}{Object.entries(item.customizations).map(([label, value]) => <p className="break-words text-sm" key={label}>{label}: {value}</p>)}</div></li>)}</ul><p className="mt-5 font-bold">Valor estimado dos produtos: {formatPrice(order.total)}</p>{order.depositAmount != null && <p className="mt-3 font-bold">Sinal estimado ({order.depositPercent}%): {formatPrice(order.depositAmount)}</p>}<Link to="/catalogo" className="mt-7 inline-flex min-h-11 items-center font-bold text-[#b93857]">Voltar para a loja</Link>
   </div></section>;
 }

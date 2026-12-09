@@ -6,11 +6,12 @@ import './global.css'
 import { StrictMode } from 'react';
 import App from './App';
 import { BrowserRouter } from 'react-router-dom';
+import { CatalogProvider } from './context/CatalogContext';
 
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
     <StrictMode>
-      <App />
+      <CatalogProvider><App /></CatalogProvider>
     </StrictMode>
   </BrowserRouter>
 )

@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { PRODUCTS } from '../data/products';
+import { useCatalog } from '../hooks/useCatalog';
 import { ProductCard } from '../components/ProductCard';
 
 export function FeaturedProducts() {
-  const featured = ['acessorios', 'canecas', 'decoracao', 'papelaria'].map(category => PRODUCTS.find(product => product.category === category)).filter(product => product !== undefined);
+  const { products: PRODUCTS } = useCatalog();
+  const featured = [...new Set(PRODUCTS.map(product => product.category))].slice(0, 4).flatMap(category => PRODUCTS.filter(product => product.category === category).slice(0, 1));
   return <section id="produtos" className="page-container py-10 sm:py-16">
     <div className="mb-8 text-center">
       <span className="font-handwritten text-2xl text-[#b93857]">Seleção especial</span>

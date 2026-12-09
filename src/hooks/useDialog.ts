@@ -13,10 +13,11 @@ export function useDialog(open: boolean, onClose: () => void) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
       if (event.key !== 'Tab' || !panel) return;
-      const elements = Array.from(panel.querySelectorAll<HTMLElement>(selector));
+      const elements = Array.from(panel.querySelectorAll<HTMLElement>(selector)).filter(element => element.getClientRects().length > 0);
       const first = elements[0];
       const last = elements[elements.length - 1];
       if (!first) { event.preventDefault(); panel.focus(); return; }
+      if (!panel.contains(document.activeElement)) { event.preventDefault(); first.focus(); return; }
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault(); last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
