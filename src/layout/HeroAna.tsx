@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type TouchEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 import artwork from '../assets/hero-ana-reference.webp';
@@ -19,7 +19,7 @@ export function Hero() {
   const [focused, setFocused] = useState(false);
   const [touching, setTouching] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const touch = useRef<{ x: number; y: number } | null>(null);
+  const touch = useRef<{ x: number; y: number; id: number } | null>(null);
   const images = useRef<(HTMLImageElement | null)[]>([]);
   const pending = useRef(0);
   const goTo = (index: number) => {
@@ -41,19 +41,25 @@ export function Hero() {
     const timer = window.setInterval(() => setCurrent(value => (value + 1) % slides.length), 8000);
     return () => window.clearInterval(timer);
   }, [hovered, focused, touching, reducedMotion, current]);
-  useEffect(() => () => { pending.current++; }, []);
+  useEffect(() => {
+    const requests = pending;
+    document.documentElement.classList.add('ana-hero-page');
+    return () => { document.documentElement.classList.remove('ana-hero-page'); requests.current++; };
+  }, []);
   const cancelSwipe = () => { touch.current = null; setTouching(false); };
-  const startSwipe = (event: TouchEvent<HTMLElement>) => {
-    if (event.touches.length !== 1 || (event.target as Element).closest('a, button')) { cancelSwipe(); return; }
-    touch.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+  const startSwipe = (event: PointerEvent<HTMLElement>) => {
+    if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest('a, button, input, textarea, select')) { cancelSwipe(); return; }
+    touch.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
     setTouching(true);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    if (event.pointerType === 'mouse') event.preventDefault();
   };
-  const endSwipe = (event: TouchEvent<HTMLElement>) => {
+  const endSwipe = (event: PointerEvent<HTMLElement>) => {
     const start = touch.current;
     cancelSwipe();
-    if (!start || event.touches.length || !event.changedTouches.length) return;
-    const dx = event.changedTouches[0].clientX - start.x;
-    const dy = event.changedTouches[0].clientY - start.y;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) goTo(current + (dx < 0 ? 1 : -1));
   };
   const slide = slides[current];
@@ -61,9 +67,9 @@ export function Hero() {
     onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(true); }}
     onPointerLeave={event => { if (event.pointerType === 'mouse') setHovered(false); }}
     onFocusCapture={() => setFocused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
-    onTouchStart={startSwipe} onTouchMove={event => { if (event.touches.length !== 1) cancelSwipe(); }} onTouchEnd={endSwipe} onTouchCancel={cancelSwipe}>
+    onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={cancelSwipe} onLostPointerCapture={cancelSwipe}>
     <div className="ana-hero-art">
-      {slides.map((item, index) => <img key={item.image} ref={element => { images.current[index] = element; }} src={item.image} alt={index === current ? item.alt : ''} aria-hidden={index !== current} className={index === current ? 'is-active' : ''} width={2022} height={778} fetchPriority={index === 0 ? 'high' : 'low'} />)}
+      {slides.map((item, index) => <img key={item.image} ref={element => { images.current[index] = element; }} src={item.image} draggable={false} alt={index === current ? item.alt : ''} aria-hidden={index !== current} className={index === current ? 'is-active' : ''} width={2022} height={778} fetchPriority={index === 0 ? 'high' : 'low'} />)}
     </div>
     <div className="ana-hero-inner">
       <div className="ana-hero-copy" key={current}>
