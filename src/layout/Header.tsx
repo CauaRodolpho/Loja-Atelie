@@ -1,3 +1,4 @@
+import { CategoryNavigation } from '../components/CategoryNavigation';
 import { Heart, Menu, Search, ShoppingBag, X, Gift, Truck } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
@@ -58,7 +59,7 @@ export function Header() {
   const links = [
     { to: '/', label: 'Início' }, { to: '/#categorias', label: 'Categorias' }, { to: '/#produtos', label: 'Produtos' }, { to: '/catalogo', label: 'Catálogo' }, { to: '/sobre', label: 'Sobre nós' },
   ];
-  const navigation = links.map(link => <Link key={link.to} to={link.to} onClick={() => setMobileOpen(false)} aria-current={`${location.pathname}${location.hash}` === link.to ? 'page' : undefined} className="flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-pink-50 hover:text-[#b93857] aria-[current=page]:bg-pink-50 aria-[current=page]:text-[#b93857]">{link.label}</Link>);
+  const navigation = (mobile = false) => links.map(link => link.label === 'Categorias' ? <CategoryNavigation key={link.to} mobile={mobile} onNavigate={() => setMobileOpen(false)} /> : <Link key={link.to} to={link.to} onClick={() => setMobileOpen(false)} aria-current={`${location.pathname}${location.hash}` === link.to ? 'page' : undefined} className="flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-pink-50 hover:text-[#b93857] aria-[current=page]:bg-pink-50 aria-[current=page]:text-[#b93857]">{link.label}</Link>);
   return <header ref={header} className="site-header sticky top-0 z-40 border-b border-pink-100 bg-white/95 shadow-sm backdrop-blur-xl">
     <div className="announcement-bar flex border-b border-pink-100 bg-pink-50 text-xs font-medium text-[#a33750]">
       <div className="announcement-window min-w-0 flex-1 overflow-hidden">
@@ -82,8 +83,8 @@ export function Header() {
         </div>
       </div>
       <div className="pb-3 xl:hidden"><ProductSearch id="mobile-search" /></div>
-      <nav aria-label="Navegação principal" className="hidden items-center justify-center gap-3 pb-2 xl:flex">{navigation}<a href="https://www.instagram.com/atelie_anacraft/" target="_blank" rel="noreferrer" className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-gray-700 hover:bg-pink-50">Contato</a></nav>
-      {mobileOpen && <nav id="mobile-navigation" aria-label="Navegação do celular" className="grid max-h-[50dvh] grid-cols-2 gap-2 overflow-y-auto border-t border-pink-100 py-3 xl:hidden">{navigation}<a href="https://www.instagram.com/atelie_anacraft/" target="_blank" rel="noreferrer" onClick={() => setMobileOpen(false)} className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-gray-700">Contato</a></nav>}
+      <nav aria-label="Navegação principal" className="hidden items-center justify-center gap-3 pb-2 xl:flex">{navigation()}<a href="https://www.instagram.com/atelie_anacraft/" target="_blank" rel="noreferrer" className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-gray-700 hover:bg-pink-50">Contato</a></nav>
+      {mobileOpen && <nav id="mobile-navigation" aria-label="Navegação do celular" className="grid max-h-[50dvh] grid-cols-2 gap-2 overflow-y-auto border-t border-pink-100 py-3 xl:hidden">{navigation(true)}<a href="https://www.instagram.com/atelie_anacraft/" target="_blank" rel="noreferrer" onClick={() => setMobileOpen(false)} className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-gray-700">Contato</a></nav>}
     </div>
   </header>;
 }
