@@ -7,6 +7,7 @@ interface CustomizationOption {
 }
 
 interface Product {
+  isFeatured?: boolean;
   galleryImages?: string[];
   regularPrice?: number;
   salePrice?: number | null;

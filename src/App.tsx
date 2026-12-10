@@ -2,6 +2,7 @@ import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { Header } from "./layout/Header";
 import { Hero } from "./layout/HeroAna";
 import { FeaturedProducts } from "./layout/FeaturedProducts";
+import { HowToOrder } from './layout/HowToOrder';
 import { Footer } from "./layout/Footer";
 import { ProductDetailPage } from "./pages/ProductDetailPage";
 import { CategoriesPage } from "./pages/CategoriesPage";
@@ -37,6 +38,7 @@ export default function App() {
                   <Hero />
                   <Categories />
                   <FeaturedProducts />
+                  <HowToOrder />
                 </>
               }
             />

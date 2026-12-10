@@ -1,0 +1,219 @@
+diff --git a/apps/api/prisma/schema.prisma b/apps/api/prisma/schema.prisma
+--- a/apps/api/prisma/schema.prisma
++++ b/apps/api/prisma/schema.prisma
+@@ -50,6 +50,7 @@ model Product {
+   customizationMode String @default("SITE")
+   imageUrl    String
+   galleryImages Json @default("[]")
++  isFeatured Boolean @default(false)
+   isActive    Boolean    @default(true)
+   deletedAt DateTime?
+   imageUrlSmall String?
+diff --git a/apps/api/src/app.ts b/apps/api/src/app.ts
+--- a/apps/api/src/app.ts
++++ b/apps/api/src/app.ts
+@@ -1,3 +1,4 @@
++import { prepareFeatured } from './featured.js';
+ import { registerTrash } from './trash.js';
+ import { jwtSecret } from './config.js';
+ import { packagesSchema, settingsSchema, checkProductPrice, depositAmount, formatMoney, renderInstructions } from './commercial.js';
+@@ -111,8 +112,26 @@ app.get('/api/admin/settings', async (_req, res) => res.json(await settings()));
+ app.patch('/api/admin/settings', async (req, res) => { const data = settingsSchema.parse(req.body); res.json(await prisma.storeSettings.upsert({ where: { id: 'store' }, update: data, create: data })); });
+ app.post('/api/admin/categories', async (req, res) => { const { name } = z.object({ name: z.string().trim().min(2).max(80) }).parse(req.body); res.status(201).json(await prisma.category.create({ data: { name, slug: slugify(name) } })); });
+ app.get('/api/admin/products', async (_req, res) => res.json(await prisma.product.findMany({ where: { deletedAt: null }, include: { category: true }, orderBy: { createdAt: 'desc' } })));
+-app.post('/api/admin/products', async (req, res) => { const data = productSchema.parse(req.body); checkProductPrice(data); res.status(201).json(await prisma.product.create({ data: { ...data, slug: `${slugify(data.name)}-${randomUUID().slice(0, 8)}` }, include: { category: true } })); });
+-app.patch('/api/admin/products/:id', async (req, res) => { const id = String(req.params.id); const data = productPatchSchema.parse(req.body); const before = await prisma.product.findUniqueOrThrow({ where: { id, deletedAt: null } }); checkProductPrice({ ...before, ...data }); res.json(await prisma.product.update({ where: { id, deletedAt: null }, data, include: { category: true } })); });
++app.post('/api/admin/products', async (req, res) => {
++  const input = productSchema.parse(req.body); checkProductPrice(input);
++  const product = await prisma.$transaction(async tx => {
++    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('featured-products', 0))`;
++    const data = await prepareFeatured(tx, input);
++    return tx.product.create({ data: { ...data, slug: `${slugify(data.name)}-${randomUUID().slice(0, 8)}` }, include: { category: true } });
++  });
++  res.status(201).json(product);
++});
++app.patch('/api/admin/products/:id', async (req, res) => {
++  const id = String(req.params.id); const input = productPatchSchema.parse(req.body);
++  const product = await prisma.$transaction(async tx => {
++    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('featured-products', 0))`;
++    const before = await tx.product.findUniqueOrThrow({ where: { id, deletedAt: null } });
++    checkProductPrice({ ...before, ...input });
++    const data = await prepareFeatured(tx, input, before);
++    return tx.product.update({ where: { id, deletedAt: null }, data, include: { category: true } });
++  });
++  res.json(product);
++});
+ app.delete('/api/admin/products/:id', async (req, res) => {
+   const id = String(req.params.id);
+   const result = await prisma.product.updateMany({ where: { id, isActive: false, deletedAt: null }, data: { deletedAt: new Date() } });
+diff --git a/apps/api/src/validation.ts b/apps/api/src/validation.ts
+--- a/apps/api/src/validation.ts
++++ b/apps/api/src/validation.ts
+@@ -19,6 +19,7 @@ export const productSchema = z.object({
+   salePrice: z.number().finite().positive().max(999999).refine(v => Math.abs(v * 100 - Math.round(v * 100)) < .0001).nullish(), packages: packagesSchema.optional(), customizationMode: z.enum(['SITE', 'WHATSAPP', 'NONE']).optional(),
+   price: z.coerce.number().positive().max(999999).refine(v => Math.abs(v * 100 - Math.round(v * 100)) < 0.0001, 'Use no máximo duas casas decimais'),
+   galleryImages: z.array(image).max(3, 'Adicione até três fotos extras').refine(values => new Set(values).size === values.length, 'Não repita a mesma foto extra').optional(),
++  isFeatured: z.boolean().optional(),
+   imageUrl: image, imageUrlSmall: image.nullish(), categoryId: z.string().min(1),
+   isActive: z.boolean().default(true), minQuantity: z.number().int().min(1).max(10000).default(1),
+   productionsDays: z.number().int().min(1).max(365).default(3), customizationOptions: customizationsSchema.default([]),
+diff --git a/apps/api/test/products.test.ts b/apps/api/test/products.test.ts
+--- a/apps/api/test/products.test.ts
++++ b/apps/api/test/products.test.ts
+@@ -32,6 +32,38 @@ test('Fotos, arquivo e exclusão preservando histórico', async t => {
+   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64');
+   const upload = (bytes: Buffer, type: string, auth = true) => fetch(origin + '/api/admin/uploads', { method: 'POST', headers: { 'Content-Type': type, ...(auth ? { Authorization: `Bearer ${token}` } : {}) }, body: bytes });
+   try {
++    await t.test('destaques exigem publicação, preservam PATCH e removem marca ao arquivar', async () => {
++      assert.equal((await json(`/admin/products/${product.id}`, 'PATCH', { isFeatured: true }, false)).status, 401);
++      assert.equal((await json(`/admin/products/${product.id}`, 'PATCH', { isFeatured: 'sim' })).status, 400);
++      assert.equal((await json(`/admin/products/${product.id}`, 'PATCH', { isFeatured: true })).status, 200);
++      assert.equal((await json(`/products/${marker}`, 'GET', undefined, false)).body.isFeatured, true);
++      assert.equal((await json(`/admin/products/${product.id}`, 'PATCH', { description: 'Descrição atualizada' })).body.isFeatured, true);
++      assert.equal((await json(`/admin/products/${product.id}`, 'PATCH', { isActive: false })).body.isFeatured, false);
++      assert.equal((await json(`/admin/products/${product.id}`, 'PATCH', { isFeatured: true })).status, 400);
++      await json(`/admin/products/${product.id}`, 'PATCH', { isActive: true });
++      await json(`/admin/categories/${category.id}`, 'PATCH', { isActive: false });
++      assert.equal((await json(`/admin/products/${product.id}`, 'PATCH', { isFeatured: true })).status, 400);
++      await json(`/admin/categories/${category.id}`, 'PATCH', { isActive: true });
++    });
++    await t.test('duas escolhas concorrentes não ultrapassam seis destaques', async () => {
++      const existing = await prisma.product.count({ where: { isFeatured: true, deletedAt: null } });
++      const ids: string[] = [];
++      try {
++        for (let index = 0; index < 7 - existing; index++) {
++          const row = await prisma.product.create({ data: { name: marker, slug: `${marker}-featured-${index}`, description: 'Teste de destaque', price: 10, categoryId: category.id, imageUrl: product.imageUrl } });
++          ids.push(row.id);
++        }
++        if (existing >= 6) return;
++        for (const id of ids.slice(0, -2)) assert.equal((await json(`/admin/products/${id}`, 'PATCH', { isFeatured: true })).status, 200);
++        const results = await Promise.all(ids.slice(-2).map(id => json(`/admin/products/${id}`, 'PATCH', { isFeatured: true })));
++        assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
++        assert.equal(await prisma.product.count({ where: { isFeatured: true, deletedAt: null } }), 6);
++        const chosen = results.find(r => r.status === 200)!.body.id;
++        const rejected = ids.slice(-2).find(id => id !== chosen)!;
++        assert.equal((await json(`/admin/products/${chosen}`, 'PATCH', { isActive: false })).body.isFeatured, false);
++        assert.equal((await json(`/admin/products/${rejected}`, 'PATCH', { isFeatured: true })).status, 200);
++      } finally { await prisma.product.deleteMany({ where: { id: { in: ids } } }); }
++    });
+     await t.test('galeria permite três fotos extras e rejeita excesso, repetição e URL inválida', async () => {
+       const gallery = ['/catalog/extra1.webp', '/catalog/extra2.webp', '/catalog/extra3.webp'];
+       const saved = await json(`/admin/products/${product.id}`, 'PATCH', { galleryImages: gallery });
+diff --git a/apps/web/src/pages/Products.tsx b/apps/web/src/pages/Products.tsx
+--- a/apps/web/src/pages/Products.tsx
++++ b/apps/web/src/pages/Products.tsx
+@@ -5,8 +5,8 @@ import { api, assetUrl } from '../api';
+ import { useResource } from '../useResource';
+ import ProductPhoto from '../components/ProductPhoto';
+ import { money, type Product, type Category, type Option } from '../types';
+-type Form = CommercialDraft & { galleryImages: string[]; name: string; description: string; price: string; imageUrl: string; categoryId: string; isActive: boolean; minQuantity: number; productionsDays: number; customizationOptions: Option[] };
+-const empty = (): Form => ({ galleryImages: [], salePrice: '', packages: [], customizationMode: 'SITE', name: '', description: '', price: '', imageUrl: '', categoryId: '', isActive: true, minQuantity: 1, productionsDays: 3, customizationOptions: [] });
++type Form = CommercialDraft & { isFeatured: boolean; galleryImages: string[]; name: string; description: string; price: string; imageUrl: string; categoryId: string; isActive: boolean; minQuantity: number; productionsDays: number; customizationOptions: Option[] };
++const empty = (): Form => ({ isFeatured: false, galleryImages: [], salePrice: '', packages: [], customizationMode: 'SITE', name: '', description: '', price: '', imageUrl: '', categoryId: '', isActive: true, minQuantity: 1, productionsDays: 3, customizationOptions: [] });
+ export default function Products() {
+   const { data: products, error, reload } = useResource<Product[]>('/admin/products');
+   const categories = useResource<Category[]>('/admin/categories');
+@@ -14,12 +14,19 @@ export default function Products() {
+   const [tab, setTab] = useState<'active' | 'archived'>('active');
+   const [uploadBusy, setUploadBusy] = useState(false);
+   const working = busy || uploadBusy;
++  const featuredCount = products?.filter(p => p.isFeatured).length ?? 0;
+   const visibleProducts = products?.filter(p => tab === 'active' ? p.isActive : !p.isActive);
+   const editor = useRef<HTMLDivElement>(null);
+-  function start(product?: Product) { setEditing(product?.id ?? 'new'); setForm(product ? { galleryImages: product.galleryImages ?? [], salePrice: product.salePrice == null ? '' : String(product.salePrice), packages: product.packages ?? [], customizationMode: product.customizationMode ?? 'SITE', name: product.name, description: product.description, price: String(product.price), imageUrl: product.imageUrl, categoryId: product.categoryId, isActive: product.isActive, minQuantity: product.minQuantity, productionsDays: product.productionsDays, customizationOptions: product.customizationOptions } : { ...empty(), categoryId: categories.data?.find(c => c.isActive)?.id ?? '' }); setFailure(''); window.setTimeout(() => editor.current?.querySelector('input')?.focus(), 0); }
++  function start(product?: Product) { setEditing(product?.id ?? 'new'); setForm(product ? { isFeatured: product.isFeatured ?? false, galleryImages: product.galleryImages ?? [], salePrice: product.salePrice == null ? '' : String(product.salePrice), packages: product.packages ?? [], customizationMode: product.customizationMode ?? 'SITE', name: product.name, description: product.description, price: String(product.price), imageUrl: product.imageUrl, categoryId: product.categoryId, isActive: product.isActive, minQuantity: product.minQuantity, productionsDays: product.productionsDays, customizationOptions: product.customizationOptions } : { ...empty(), categoryId: categories.data?.find(c => c.isActive)?.id ?? '' }); setFailure(''); window.setTimeout(() => editor.current?.querySelector('input')?.focus(), 0); }
+   function updateOption(index: number, patch: Partial<Option>) { setForm(f => ({ ...f, customizationOptions: f.customizationOptions.map((option, i) => i === index ? { ...option, ...patch } : option) })); }
+   async function save(e: React.FormEvent) { e.preventDefault(); if (working) return; if (!form.imageUrl) { setFailure('Escolha uma foto para o produto.'); return; } setBusy(true); setFailure(''); try { await api(editing === 'new' ? '/admin/products' : `/admin/products/${editing}`, { method: editing === 'new' ? 'POST' : 'PATCH', body: JSON.stringify({ ...form, galleryImages: form.galleryImages.filter(Boolean), price: Number(form.price), salePrice: form.salePrice ? Number(form.salePrice) : null, imageUrlSmall: products?.find(p => p.id === editing)?.imageUrl === form.imageUrl ? products.find(p => p.id === editing)?.imageUrlSmall : null }) }); setEditing(null); setTab(form.isActive ? 'active' : 'archived'); setMessage('Produto salvo. O catálogo da loja foi atualizado.'); reload(); } catch (e) { setFailure((e as Error).message); } finally { setBusy(false); } }
+   async function archive(p: Product) { setBusy(true); setFailure(''); try { await api(`/admin/products/${p.id}`, { method: 'PATCH', body: JSON.stringify({ isActive: !p.isActive }) }); reload(); setMessage(p.isActive ? 'Produto arquivado. Ele saiu da vitrine e pode ser restaurado na aba Arquivados.' : 'Produto restaurado. Categorias ocultas continuam fora da loja.'); } catch (e) { setFailure((e as Error).message); } finally { setBusy(false); } }
++  async function feature(p: Product) {
++    if (working) return;
++    setBusy(true); setFailure('');
++    try { await api(`/admin/products/${p.id}`, { method: 'PATCH', body: JSON.stringify({ isFeatured: !p.isFeatured }) }); setMessage(p.isFeatured ? 'Produto removido dos destaques.' : 'Produto priorizado na página inicial.'); reload(); }
++    catch (e) { setFailure((e as Error).message); } finally { setBusy(false); }
++  }
+   async function remove(p: Product) {
+     if (working || !window.confirm(`Excluir “${p.name}” dos produtos arquivados? Ele não poderá ser restaurado pelo painel. O histórico de encomendas e vendas será preservado.`)) return;
+     setBusy(true); setFailure('');
+@@ -27,5 +34,5 @@ export default function Products() {
+     catch (e) { setFailure((e as Error).message); } finally { setBusy(false); }
+   }
+   async function addCategory(e: React.FormEvent) { e.preventDefault(); setBusy(true); setFailure(''); try { const category = await api<Category>('/admin/categories', { method: 'POST', body: JSON.stringify({ name: categoryName }) }); setCategoryName(''); categories.reload(); setForm(f => ({ ...f, categoryId: category.id })); } catch (e) { setFailure((e as Error).message); } finally { setBusy(false); } }
+-  return <div className="admin-page"><div className="admin-heading"><div><span className="eyebrow">Catálogo conectado</span><h1>Seus produtos.</h1><p>Produtos publicados aparecem na loja.</p></div><button className="button primary" disabled={working} onClick={() => start()}>Novo produto</button></div>{(error || failure) && <p role="alert" className="error">{error || failure}</p>}{message && <p role="status" className="notice">{message}</p>}{editing && <div ref={editor} className="panel product-editor"><div className="panel-heading"><h2>{editing === 'new' ? 'Novo produto' : 'Editar produto'}</h2><button className="button soft" disabled={working} onClick={() => setEditing(null)}>Cancelar</button></div><form onSubmit={save} className="form-stack"><div className="form-grid"><label>Nome<input required minLength={2} maxLength={160} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} /></label><label>Preço por unidade (R$)<input type="number" min="0.01" max="999999" step="0.01" required value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} /></label><label>Categoria<select required value={form.categoryId} onChange={e => setForm(f => ({ ...f, categoryId: e.target.value }))}><option value="">Selecione</option>{categories.data?.map(c => <option key={c.id} value={c.id}>{c.name}{c.isActive ? '' : ' (oculta na loja)'}</option>)}</select></label><label>Quantidade mínima<input type="number" min={1} max={10000} required value={form.minQuantity} onChange={e => setForm(f => ({ ...f, minQuantity: Number(e.target.value) }))} /></label><label>Prazo de produção (dias úteis)<input type="number" min={1} max={365} required value={form.productionsDays} onChange={e => setForm(f => ({ ...f, productionsDays: Number(e.target.value) }))} /></label></div><ProductCommercial value={form} onChange={patch => setForm(f => ({ ...f, ...patch }))} /><ProductPhoto value={form.imageUrl} disabled={working} onBusyChange={setUploadBusy} onChange={url => setForm(f => ({ ...f, imageUrl: url }))} /><div className="form-stack"><h3>Galeria do produto</h3><p className="muted">Até três fotos extras além da principal. Escolha imagens reais do produto para o cliente navegar entre elas.</p>{[0, 1, 2].map(index => <ProductPhoto key={index} title={'Foto extra ' + (index + 1)} optional value={form.galleryImages[index] ?? ''} disabled={working} onBusyChange={setUploadBusy} onChange={url => setForm(f => ({ ...f, galleryImages: [0, 1, 2].map(i => i === index ? url : f.galleryImages[i] ?? '') }))} />)}</div><label>Descrição<textarea required minLength={5} maxLength={4000} rows={4} value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} /></label><label className="check-label"><input type="checkbox" checked={form.isActive} onChange={e => setForm(f => ({ ...f, isActive: e.target.checked }))} />Publicado na loja</label><div className="panel-heading"><h3>Personalizações do cliente</h3><button type="button" className="button soft" disabled={form.customizationOptions.length >= 20} onClick={() => setForm(f => ({ ...f, customizationOptions: [...f.customizationOptions, { id: `campo_${crypto.randomUUID().slice(0, 8)}`, label: '', type: 'text', required: true }] }))}>Adicionar campo</button></div>{form.customizationMode === 'SITE' && form.customizationOptions.map((option, index) => <fieldset className="option-editor" key={option.id}><legend>Campo {index + 1}</legend><div className="form-grid"><label>Pergunta ao cliente<input required maxLength={100} value={option.label} onChange={e => updateOption(index, { label: e.target.value })} /></label><label>Tipo<select value={option.type} onChange={e => updateOption(index, { type: e.target.value as Option['type'] })}><option value="text">Texto</option><option value="select">Lista de opções</option><option value="color">Cor</option></select></label></div>{option.type === 'select' && <label>Opções, separadas por ponto e vírgula<input required value={(option.options ?? []).join(';')} onChange={e => updateOption(index, { options: e.target.value.split(';') })} placeholder="Rosa;Azul;Lilás" /></label>}<div className="panel-heading"><label className="check-label"><input type="checkbox" checked={option.required} onChange={e => updateOption(index, { required: e.target.checked })} />Obrigatório</label><button type="button" className="danger-link" onClick={() => setForm(f => ({ ...f, customizationOptions: f.customizationOptions.filter((_, i) => i !== index) }))}>Remover campo</button></div></fieldset>)}<button disabled={working} className="button primary">{uploadBusy ? 'Aguarde o envio da foto…' : busy ? 'Salvando…' : 'Salvar produto'}</button></form><details className="new-category"><summary>Criar categoria</summary><form onSubmit={addCategory} className="search-form"><label>Nome da categoria<input required minLength={2} maxLength={80} value={categoryName} onChange={e => setCategoryName(e.target.value)} /></label><button className="button soft" disabled={working}>Criar</button></form></details></div>}{!editing && <div className="product-tabs" role="group" aria-label="Exibir produtos"><button className={tab === 'active' ? 'button primary' : 'button soft'} aria-pressed={tab === 'active'} onClick={() => { setTab('active'); setMessage(''); }}>Publicados ({products?.filter(p => p.isActive).length ?? 0})</button><button className={tab === 'archived' ? 'button primary' : 'button soft'} aria-pressed={tab === 'archived'} onClick={() => { setTab('archived'); setMessage(''); }}>Arquivados ({products?.filter(p => !p.isActive).length ?? 0})</button></div>}{!products ? <p role="status">Carregando produtos…</p> : <div className="admin-product-list">{visibleProducts?.map(p => <article className="admin-product" key={p.id}><img src={assetUrl(p.imageUrl)} alt="" /><div><span>{p.category.name} · {p.isActive ? 'Publicado' : 'Arquivado'}</span><h3>{p.name}</h3><p>{p.minQuantity} un. mín. · {p.productionsDays} dias úteis · {p.customizationOptions.length} personalizações</p></div><strong>{p.salePrice != null && <><small>Oferta · </small><del>{money(p.price)}</del><br /></>}{money(p.salePrice ?? p.price)}</strong><div className="row-actions"><button className="button soft" disabled={working} onClick={() => start(p)}>Editar</button><button className="button soft" disabled={working} onClick={() => archive(p)}>{p.isActive ? 'Arquivar' : 'Restaurar'}</button>{!p.isActive && <button className="button danger" disabled={working} onClick={() => remove(p)}>Excluir</button>}</div></article>)}{visibleProducts?.length === 0 && <p className="empty">{tab === 'archived' ? 'Nenhum produto arquivado.' : 'Nenhum produto publicado.'}</p>}</div>}</div>;
++  return <div className="admin-page"><div className="admin-heading"><div><span className="eyebrow">Catálogo conectado</span><h1>Seus produtos.</h1><p>Produtos publicados aparecem na loja.</p><p className="muted">Destaques selecionados: {featuredCount}/6. A loja completa os espaços restantes com produtos variados.</p></div><button className="button primary" disabled={working} onClick={() => start()}>Novo produto</button></div>{(error || failure) && <p role="alert" className="error">{error || failure}</p>}{message && <p role="status" className="notice">{message}</p>}{editing && <div ref={editor} className="panel product-editor"><div className="panel-heading"><h2>{editing === 'new' ? 'Novo produto' : 'Editar produto'}</h2><button className="button soft" disabled={working} onClick={() => setEditing(null)}>Cancelar</button></div><form onSubmit={save} className="form-stack"><div className="form-grid"><label>Nome<input required minLength={2} maxLength={160} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} /></label><label>Preço por unidade (R$)<input type="number" min="0.01" max="999999" step="0.01" required value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} /></label><label>Categoria<select required value={form.categoryId} onChange={e => setForm(f => ({ ...f, categoryId: e.target.value }))}><option value="">Selecione</option>{categories.data?.map(c => <option key={c.id} value={c.id}>{c.name}{c.isActive ? '' : ' (oculta na loja)'}</option>)}</select></label><label>Quantidade mínima<input type="number" min={1} max={10000} required value={form.minQuantity} onChange={e => setForm(f => ({ ...f, minQuantity: Number(e.target.value) }))} /></label><label>Prazo de produção (dias úteis)<input type="number" min={1} max={365} required value={form.productionsDays} onChange={e => setForm(f => ({ ...f, productionsDays: Number(e.target.value) }))} /></label></div><ProductCommercial value={form} onChange={patch => setForm(f => ({ ...f, ...patch }))} /><ProductPhoto value={form.imageUrl} disabled={working} onBusyChange={setUploadBusy} onChange={url => setForm(f => ({ ...f, imageUrl: url }))} /><div className="form-stack"><h3>Galeria do produto</h3><p className="muted">Até três fotos extras além da principal. Escolha imagens reais do produto para o cliente navegar entre elas.</p>{[0, 1, 2].map(index => <ProductPhoto key={index} title={'Foto extra ' + (index + 1)} optional value={form.galleryImages[index] ?? ''} disabled={working} onBusyChange={setUploadBusy} onChange={url => setForm(f => ({ ...f, galleryImages: [0, 1, 2].map(i => i === index ? url : f.galleryImages[i] ?? '') }))} />)}</div><label>Descrição<textarea required minLength={5} maxLength={4000} rows={4} value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} /></label><label className="check-label"><input type="checkbox" checked={form.isFeatured} disabled={!form.isFeatured && (!form.isActive || featuredCount >= 6)} onChange={e => setForm(f => ({ ...f, isFeatured: e.target.checked }))} />Destacar na página inicial</label><label className="check-label"><input type="checkbox" checked={form.isActive} onChange={e => setForm(f => ({ ...f, isActive: e.target.checked, isFeatured: e.target.checked ? f.isFeatured : false }))} />Publicado na loja</label><div className="panel-heading"><h3>Personalizações do cliente</h3><button type="button" className="button soft" disabled={form.customizationOptions.length >= 20} onClick={() => setForm(f => ({ ...f, customizationOptions: [...f.customizationOptions, { id: `campo_${crypto.randomUUID().slice(0, 8)}`, label: '', type: 'text', required: true }] }))}>Adicionar campo</button></div>{form.customizationMode === 'SITE' && form.customizationOptions.map((option, index) => <fieldset className="option-editor" key={option.id}><legend>Campo {index + 1}</legend><div className="form-grid"><label>Pergunta ao cliente<input required maxLength={100} value={option.label} onChange={e => updateOption(index, { label: e.target.value })} /></label><label>Tipo<select value={option.type} onChange={e => updateOption(index, { type: e.target.value as Option['type'] })}><option value="text">Texto</option><option value="select">Lista de opções</option><option value="color">Cor</option></select></label></div>{option.type === 'select' && <label>Opções, separadas por ponto e vírgula<input required value={(option.options ?? []).join(';')} onChange={e => updateOption(index, { options: e.target.value.split(';') })} placeholder="Rosa;Azul;Lilás" /></label>}<div className="panel-heading"><label className="check-label"><input type="checkbox" checked={option.required} onChange={e => updateOption(index, { required: e.target.checked })} />Obrigatório</label><button type="button" className="danger-link" onClick={() => setForm(f => ({ ...f, customizationOptions: f.customizationOptions.filter((_, i) => i !== index) }))}>Remover campo</button></div></fieldset>)}<button disabled={working} className="button primary">{uploadBusy ? 'Aguarde o envio da foto…' : busy ? 'Salvando…' : 'Salvar produto'}</button></form><details className="new-category"><summary>Criar categoria</summary><form onSubmit={addCategory} className="search-form"><label>Nome da categoria<input required minLength={2} maxLength={80} value={categoryName} onChange={e => setCategoryName(e.target.value)} /></label><button className="button soft" disabled={working}>Criar</button></form></details></div>}{!editing && <div className="product-tabs" role="group" aria-label="Exibir produtos"><button className={tab === 'active' ? 'button primary' : 'button soft'} aria-pressed={tab === 'active'} onClick={() => { setTab('active'); setMessage(''); }}>Publicados ({products?.filter(p => p.isActive).length ?? 0})</button><button className={tab === 'archived' ? 'button primary' : 'button soft'} aria-pressed={tab === 'archived'} onClick={() => { setTab('archived'); setMessage(''); }}>Arquivados ({products?.filter(p => !p.isActive).length ?? 0})</button></div>}{!products ? <p role="status">Carregando produtos…</p> : <div className="admin-product-list">{visibleProducts?.map(p => <article className="admin-product" key={p.id}><img src={assetUrl(p.imageUrl)} alt="" /><div><span>{p.category.name} · {p.isActive ? 'Publicado' : 'Arquivado'}</span><h3>{p.name}</h3><p>{p.minQuantity} un. mín. · {p.productionsDays} dias úteis · {p.customizationOptions.length} personalizações</p></div><strong>{p.salePrice != null && <><small>Oferta · </small><del>{money(p.price)}</del><br /></>}{money(p.salePrice ?? p.price)}</strong><div className="row-actions"><button type="button" className={p.isFeatured ? "button primary" : "button soft"} aria-pressed={p.isFeatured} disabled={working || (!p.isFeatured && (!p.isActive || !p.category.isActive || featuredCount >= 6))} onClick={() => feature(p)}>{p.isFeatured ? "Remover destaque" : "Destacar"}</button><button className="button soft" disabled={working} onClick={() => start(p)}>Editar</button><button className="button soft" disabled={working} onClick={() => archive(p)}>{p.isActive ? 'Arquivar' : 'Restaurar'}</button>{!p.isActive && <button className="button danger" disabled={working} onClick={() => remove(p)}>Excluir</button>}</div></article>)}{visibleProducts?.length === 0 && <p className="empty">{tab === 'archived' ? 'Nenhum produto arquivado.' : 'Nenhum produto publicado.'}</p>}</div>}</div>;
+ }
+diff --git a/apps/web/src/types.ts b/apps/web/src/types.ts
+--- a/apps/web/src/types.ts
++++ b/apps/web/src/types.ts
+@@ -1,7 +1,7 @@
+ export type Category = { isActive: boolean; id: string; name: string; slug: string };
+ export type PackageOption = { id: string; label: string; units: number; price: number; salePrice?: number | null; isActive: boolean };
+ export type Option = { id: string; label: string; type: 'text' | 'color' | 'select'; required: boolean; options?: string[] };
+-export type Product = { galleryImages: string[]; salePrice?: string | number | null; packages: PackageOption[]; customizationMode: 'SITE' | 'WHATSAPP' | 'NONE'; id: string; slug: string; name: string; description: string; price: string | number; imageUrl: string; imageUrlSmall?: string | null; categoryId: string; category: Category; isActive: boolean; minQuantity: number; productionsDays: number; customizationOptions: Option[] };
++export type Product = { isFeatured: boolean; galleryImages: string[]; salePrice?: string | number | null; packages: PackageOption[]; customizationMode: 'SITE' | 'WHATSAPP' | 'NONE'; id: string; slug: string; name: string; description: string; price: string | number; imageUrl: string; imageUrlSmall?: string | null; categoryId: string; category: Category; isActive: boolean; minQuantity: number; productionsDays: number; customizationOptions: Option[] };
+ export const statuses = { PENDING: 'Aguardando confirmação', CONFIRMED: 'Confirmado', IN_PRODUCTION: 'Em produção', READY: 'Pronto', DELIVERED: 'Entregue', CANCELLED: 'Cancelado' } as const;
+ export type Status = keyof typeof statuses;
+ export const negotiations = { PENDING: 'Aguardando contato', NEGOTIATING: 'Em negociação', CONFIRMED: 'Venda confirmada', CANCELLED: 'Cancelada' } as const;
+diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -7,7 +7,7 @@
+     "start": "pnpm --filter @anacraft/api start",
+     "build:deploy": "pnpm db:generate && pnpm build && node scripts/prepare-deploy.mjs",
+     "db:deploy": "pnpm --filter @anacraft/api prisma:deploy",
+-    "test:integration": "pnpm --filter @anacraft/api exec tsx --test --test-concurrency=1 test/integration.test.ts test/order-revisions.test.ts test/products.test.ts test/commercial.test.ts test/trash.test.ts test/storage-delete.test.ts",
++    "test:integration": "pnpm --filter @anacraft/api exec tsx --test --test-concurrency=1 test/integration.test.ts test/order-revisions.test.ts test/products.test.ts test/commercial.test.ts test/trash.test.ts test/storage-delete.test.ts test/featured-selection.test.ts",
+     "dev": "pnpm --parallel --filter @anacraft/api --filter @anacraft/web --filter loja-atelie dev",
+     "dev:loja": "pnpm --filter loja-atelie dev",
+     "dev:painel": "pnpm --filter @anacraft/web dev",
+diff --git a/apps/api/src/featured.ts b/apps/api/src/featured.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/api/src/featured.ts
+@@ -0,0 +1,15 @@
++import type { Prisma, Product } from '@prisma/client';
++
++type Input = { isFeatured?: boolean; isActive?: boolean; categoryId?: string };
++export async function prepareFeatured<T extends Input>(tx: Prisma.TransactionClient, input: T, before?: Pick<Product, 'id' | 'isActive' | 'categoryId'>) {
++  const data = { ...input };
++  if (input.isFeatured && (input.isActive ?? before?.isActive) === false) throw Object.assign(new Error('Publique o produto antes de destacá-lo.'), { status: 400 });
++  if (input.isActive === false) data.isFeatured = false;
++  if (data.isFeatured) {
++    const category = await tx.category.findUniqueOrThrow({ where: { id: input.categoryId ?? before?.categoryId } });
++    if (!category.isActive) throw Object.assign(new Error('A categoria está oculta. Escolha uma categoria visível antes de destacar o produto.'), { status: 400 });
++    const count = await tx.product.count({ where: { isFeatured: true, deletedAt: null, ...(before ? { id: { not: before.id } } : {}) } });
++    if (count >= 6) throw Object.assign(new Error('Selecione até seis destaques. Remova um destaque antes de escolher outro.'), { status: 409 });
++  }
++  return data;
++}
+diff --git a/apps/api/prisma/migrations/20261210170000_featured_products/migration.sql b/apps/api/prisma/migrations/20261210170000_featured_products/migration.sql
+new file mode 100644
+--- /dev/null
++++ b/apps/api/prisma/migrations/20261210170000_featured_products/migration.sql
+@@ -0,0 +1 @@
++ALTER TABLE "Product" ADD COLUMN "isFeatured" BOOLEAN NOT NULL DEFAULT false;
+diff --git a/apps/api/test/featured-selection.test.ts b/apps/api/test/featured-selection.test.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/api/test/featured-selection.test.ts
+@@ -0,0 +1,21 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { selectFeaturedProducts } from '../../store/src/utils/featured.js';
++import type { Product } from '../../store/src/types/index.js';
++
++const product = (productId: string, category: string, isFeatured = false): Product => ({ productId, category, isFeatured, name: productId, description: 'Produto de teste', price: 10, imageUrl: '/catalog/test.webp', minQuantity: 1, productionsDays: 3, customizationOptions: [] });
++test('seis destaques distribuem produtos entre as categorias sem repetir', () => {
++  const products = [product('a1', 'a'), product('a2', 'a'), product('a3', 'a'), product('b1', 'b'), product('b2', 'b'), product('c1', 'c'), product('c2', 'c')];
++  assert.deepEqual(selectFeaturedProducts(products).map(p => p.productId), ['a1', 'b1', 'c1', 'a2', 'b2', 'c2']);
++  assert.equal(products[0].productId, 'a1');
++});
++test('escolhas da Ana vêm primeiro e vagas restantes são preenchidas', () => {
++  const products = [product('a1', 'a'), product('a2', 'a'), product('a3', 'a', true), product('b1', 'b'), product('b2', 'b'), product('c1', 'c'), product('c2', 'c', true)];
++  assert.deepEqual(selectFeaturedProducts(products).map(p => p.productId), ['a3', 'c2', 'a1', 'b1', 'c1', 'a2']);
++});
++test('catálogo pequeno e categoria única não geram espaços artificiais', () => {
++  assert.deepEqual(selectFeaturedProducts([]), []);
++  const products = Array.from({ length: 8 }, (_, index) => product(String(index), 'a'));
++  assert.equal(selectFeaturedProducts(products).length, 6);
++  assert.equal(selectFeaturedProducts(products.slice(0, 2)).length, 2);
++});
