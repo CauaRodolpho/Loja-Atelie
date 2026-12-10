@@ -1,3 +1,4 @@
+import { WhatsAppContact } from '../components/WhatsAppContact';
 import {
   Heart,
   Sparkles,
@@ -21,7 +22,7 @@ export const AboutPage = () => {
             Inspiração & Essência
           </span>
           <h1 className="text-3xl sm:text-4xl font-handwritten text-gray-800 leading-tight">
-            AnaCraft Ateliê 🌸
+            O ateliê AnaCraft
           </h1>
           <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
             Transformando momentos especiais em lembranças inesquecíveis através
@@ -128,15 +129,16 @@ export const AboutPage = () => {
         <div className="bg-gradient-to-r from-[#FF6987] to-pink-500 rounded-3xl p-8 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex flex-col gap-2 text-center md:text-left">
             <h3 className="text-xl sm:text-2xl font-extrabold">
-              Acompanhe nossas novidades no Instagram!
+              Vamos criar algo especial?
             </h3>
             <p className="text-xs sm:text-sm text-pink-100 max-w-md">
-              Siga <strong>@atelie_anacraft</strong> para conferir bastidores de
-              produção, lançamentos de coleções e inspirações.
+              Converse com a Ana sobre sua ideia pelo WhatsApp ou acompanhe
+              os bastidores e novidades em <strong>@atelie_anacraft</strong>.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-center gap-3 w-full md:w-auto">
+            <WhatsAppContact className="w-full sm:w-auto rounded-full bg-white px-6 py-3.5 text-xs font-bold text-[#a33750] hover:bg-pink-50" />
             <a
               href="https://www.instagram.com/atelie_anacraft/"
               target="_blank"

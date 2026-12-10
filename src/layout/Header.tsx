@@ -57,7 +57,7 @@ export function Header() {
     return () => { document.removeEventListener('keydown', close); document.removeEventListener('pointerdown', outside); };
   }, [mobileOpen]);
   const links = [
-    { to: '/', label: 'Início' }, { to: '/#categorias', label: 'Categorias' }, { to: '/#produtos', label: 'Produtos' }, { to: '/catalogo', label: 'Catálogo' }, { to: '/sobre', label: 'Sobre nós' },
+    { to: '/', label: 'Início' }, { to: '/#categorias', label: 'Categorias' }, { to: '/catalogo', label: 'Catálogo' }, { to: '/sobre', label: 'O ateliê' },
   ];
   const navigation = (mobile = false) => links.map(link => link.label === 'Categorias' ? <CategoryNavigation key={link.to} mobile={mobile} onNavigate={() => setMobileOpen(false)} /> : <Link key={link.to} to={link.to} onClick={() => setMobileOpen(false)} aria-current={`${location.pathname}${location.hash}` === link.to ? 'page' : undefined} className="flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-pink-50 hover:text-[#b93857] aria-[current=page]:bg-pink-50 aria-[current=page]:text-[#b93857]">{link.label}</Link>);
   return <header ref={header} className="site-header sticky top-0 z-40 border-b border-pink-100 bg-white/95 shadow-sm backdrop-blur-xl">
@@ -83,8 +83,8 @@ export function Header() {
         </div>
       </div>
       <div className="pb-3 xl:hidden"><ProductSearch id="mobile-search" /></div>
-      <nav aria-label="Navegação principal" className="hidden items-center justify-center gap-3 pb-2 xl:flex">{navigation()}<a href="https://www.instagram.com/atelie_anacraft/" target="_blank" rel="noreferrer" className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-gray-700 hover:bg-pink-50">Contato</a></nav>
-      {mobileOpen && <nav id="mobile-navigation" aria-label="Navegação do celular" className="grid max-h-[50dvh] grid-cols-2 gap-2 overflow-y-auto border-t border-pink-100 py-3 xl:hidden">{navigation(true)}<a href="https://www.instagram.com/atelie_anacraft/" target="_blank" rel="noreferrer" onClick={() => setMobileOpen(false)} className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-gray-700">Contato</a></nav>}
+      <nav aria-label="Navegação principal" className="hidden items-center justify-center gap-3 pb-2 xl:flex">{navigation()}</nav>
+      {mobileOpen && <nav id="mobile-navigation" aria-label="Navegação do celular" className="grid max-h-[50dvh] grid-cols-2 gap-2 overflow-y-auto border-t border-pink-100 py-3 xl:hidden">{navigation(true)}</nav>}
     </div>
   </header>;
 }
