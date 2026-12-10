@@ -1,11 +1,12 @@
-import { ArrowRight, Sparkles, KeyRound, NotebookPen, Flower2 } from "lucide-react";
+import { CategoryArtwork } from '../components/CategoryArtwork';
+import { ArrowRight, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useCatalog } from '../hooks/useCatalog';
 
 const categories = [
-  { id: "acessorios", title: "Acessórios", description: "Chaveiros e mimos fofos", Icon: KeyRound, bgColor: "bg-purple-100/70", circleBg: "bg-purple-200/50", arrowColor: "text-purple-400" },
-  { id: "papelaria", title: "Papelaria", description: "Cadernos, blocos e organizadores", Icon: NotebookPen, bgColor: "bg-emerald-100/70", circleBg: "bg-emerald-200/50", arrowColor: "text-emerald-400" },
-  { id: "decoracao", title: "Decoração", description: "Velas, quadros e detalhes afetivos", Icon: Flower2, bgColor: "bg-amber-100/70", circleBg: "bg-amber-200/50", arrowColor: "text-amber-400" },
+  { id: "acessorios", title: "Acessórios", description: "Chaveiros e mimos fofos", bgColor: "bg-purple-100/70", circleBg: "bg-purple-200/50", arrowColor: "text-purple-400" },
+  { id: "papelaria", title: "Papelaria", description: "Cadernos, blocos e organizadores", bgColor: "bg-emerald-100/70", circleBg: "bg-emerald-200/50", arrowColor: "text-emerald-400" },
+  { id: "decoracao", title: "Decoração", description: "Velas, quadros e detalhes afetivos", bgColor: "bg-amber-100/70", circleBg: "bg-amber-200/50", arrowColor: "text-amber-400" },
 ];
 
 export const Categories = () => {
@@ -25,8 +26,8 @@ export const Categories = () => {
             <Sparkles className="absolute top-2 left-2 w-4 h-4 text-white/60 pointer-events-none" />
             <div className="flex flex-col items-center justify-center text-center w-full">
               <h3 className="font-handwritten text-[22px] sm:text-2xl font-bold text-gray-800 leading-tight">{category.title}</h3>
-              <div className={`relative w-18 h-18 sm:w-22 sm:h-22 my-3 rounded-full ${category.circleBg} flex items-center justify-center shrink-0 overflow-hidden`}>
-                <category.Icon className="h-10 w-10 sm:h-11 sm:w-11 text-[#a33750]" strokeWidth={1.35} aria-hidden="true" />
+              <div className={`relative w-24 h-24 sm:w-28 sm:h-28 my-3 rounded-full ${category.circleBg} flex items-center justify-center shrink-0 overflow-hidden`}>
+                <CategoryArtwork kind={category.id} className="h-20 w-20 sm:h-24 sm:w-24 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:-rotate-3" />
                 
               </div>
               <p className="text-xs sm:text-sm text-gray-600 font-sans line-clamp-2 max-w-[200px]">{category.description}</p>

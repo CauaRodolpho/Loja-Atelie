@@ -1,12 +1,13 @@
+import { CategoryArtwork } from './CategoryArtwork';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronDown, Flower2, Gift, KeyRound, NotebookPen, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronDown, Gift } from 'lucide-react';
 import { useCatalog } from '../hooks/useCatalog';
 
 const details = {
-  acessorios: { Icon: KeyRound, description: 'Pequenos mimos para levar com você' },
-  papelaria: { Icon: NotebookPen, description: 'Carinho que ganha forma no papel' },
-  decoracao: { Icon: Flower2, description: 'Detalhes para deixar tudo mais seu' },
+  acessorios: { description: 'Pequenos mimos para levar com você' },
+  papelaria: { description: 'Carinho que ganha forma no papel' },
+  decoracao: { description: 'Detalhes para deixar tudo mais seu' },
 } as const;
 
 export function CategoryNavigation({ mobile = false, onNavigate }: { mobile?: boolean; onNavigate: () => void }) {
@@ -36,9 +37,8 @@ export function CategoryNavigation({ mobile = false, onNavigate }: { mobile?: bo
       <ul className={mobile ? 'grid gap-1' : 'grid grid-cols-3 gap-3'}>
         {categories.map(category => {
           const detail = details[category.slug as keyof typeof details];
-          const Icon = detail?.Icon ?? Sparkles;
           return <li key={category.id}><Link to={'/catalogo?cat=' + encodeURIComponent(category.slug)} onClick={navigate} className={'group flex min-h-14 gap-3 rounded-2xl p-3 text-gray-800 hover:bg-pink-50 focus-visible:outline-2 focus-visible:outline-[#b93857] ' + (mobile ? 'items-center' : 'h-full flex-col items-start')}>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fbeaf0] text-[#a33750]"><Icon size={21} strokeWidth={1.5} aria-hidden="true" /></span>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#fbeaf0] text-[#a33750]"><CategoryArtwork kind={category.slug} className="h-11 w-11" /></span>
             <span><span className="block text-sm font-bold group-hover:text-[#a33750]">{category.name}</span><span className="mt-1 block text-xs leading-relaxed text-gray-600">{detail?.description ?? 'Presentes feitos do seu jeitinho'}</span></span>
           </Link></li>;
         })}
