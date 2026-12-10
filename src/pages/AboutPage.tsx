@@ -22,7 +22,7 @@ export const AboutPage = () => {
             Inspiração & Essência
           </span>
           <h1 className="text-3xl sm:text-4xl font-handwritten text-gray-800 leading-tight">
-            O ateliê AnaCraft
+            Sobre nós
           </h1>
           <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
             Transformando momentos especiais em lembranças inesquecíveis através

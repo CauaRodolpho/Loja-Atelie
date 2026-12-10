@@ -57,7 +57,7 @@ export function Header() {
     return () => { document.removeEventListener('keydown', close); document.removeEventListener('pointerdown', outside); };
   }, [mobileOpen]);
   const links = [
-    { to: '/', label: 'Início' }, { to: '/#categorias', label: 'Categorias' }, { to: '/catalogo', label: 'Catálogo' }, { to: '/sobre', label: 'O ateliê' },
+    { to: '/', label: 'Início' }, { to: '/#categorias', label: 'Categorias' }, { to: '/catalogo', label: 'Catálogo' }, { to: '/sobre', label: 'Sobre nós' },
   ];
   const navigation = (mobile = false) => links.map(link => link.label === 'Categorias' ? <CategoryNavigation key={link.to} mobile={mobile} onNavigate={() => setMobileOpen(false)} /> : <Link key={link.to} to={link.to} onClick={() => setMobileOpen(false)} aria-current={`${location.pathname}${location.hash}` === link.to ? 'page' : undefined} className="flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-pink-50 hover:text-[#b93857] aria-[current=page]:bg-pink-50 aria-[current=page]:text-[#b93857]">{link.label}</Link>);
   return <header ref={header} className="site-header sticky top-0 z-40 border-b border-pink-100 bg-white/95 shadow-sm backdrop-blur-xl">
