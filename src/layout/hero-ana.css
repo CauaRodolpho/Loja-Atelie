@@ -5,11 +5,11 @@
   background: #ffe4e8;
   color: #651b36;
 }
-.ana-hero-art { position: absolute; inset: 0; z-index: -1; mask-image: linear-gradient(90deg, #000 30%, #000e 42%, #0006 57%, transparent 76%); }
-.ana-hero-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; opacity: 0; transition: opacity 500ms ease; }
+.ana-hero-art { position: absolute; inset: 0; z-index: -1; mask-image: linear-gradient(90deg, #000 28%, #000e 38%, #0009 47%, #0003 59%, transparent 75%); }
+.ana-hero-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left center; opacity: 0; transition: opacity 500ms ease; }
 .ana-hero-art img.is-active { opacity: 1; }
-.ana-hero-inner { width: min(100%, 1800px); min-height: clamp(510px, 36.2vw, 720px); margin-inline: auto; display: grid; grid-template-columns: 54% 46%; align-items: center; }
-.ana-hero-copy { grid-column: 2; padding: 56px 40px 64px 14px; }
+.ana-hero-inner { width: min(100%, 1800px); min-height: clamp(440px, 38.5vw, 720px); margin-inline: auto; display: grid; grid-template-columns: 52% 48%; align-items: center; }
+.ana-hero-copy { grid-column: 2; padding: 36px 40px 52px 20px; }
 .ana-hero-eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #a63b57; font-family: var(--font-handwritten); font-size: clamp(24px, 2vw, 34px); line-height: 1.25; margin-bottom: 24px; }
 .ana-hero-eyebrow svg { transform: rotate(-12deg); flex-shrink: 0; }
 .ana-hero-copy h1 { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(38px, 3.75vw, 68px); font-weight: 700; line-height: 1.06; letter-spacing: -.045em; text-wrap: balance; }
@@ -28,7 +28,7 @@
 .ana-hero-dot { width: 4px; height: 4px; border-radius: 99px; background: #be809480; }
 .ana-hero-controls [aria-current=true] .ana-hero-dot { width: 6px; height: 6px; background: #a83355; }
 @media (prefers-reduced-motion: reduce) { .ana-hero-art img, .ana-hero-actions a { transition: none; } }
-@media (min-width: 1800px) { .ana-hero-art img { object-position: center 46%; } }
+@media (min-width: 1800px) { .ana-hero-art img { object-position: left 46%; } }
 @media (max-width: 1023px) {
   .ana-hero { display: flex; flex-direction: column; background: #ffe4e8; }
   .ana-hero-art { position: relative; inset: auto; z-index: 0; height: clamp(280px, 76.9vw, 788px); overflow: hidden; mask-image: linear-gradient(#000 65%, #000c 82%, transparent 100%); }
