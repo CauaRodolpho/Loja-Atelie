@@ -1,7 +1,7 @@
 import { Heart, Menu, Search, ShoppingBag, X, Gift, Truck } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
-import logo from '../assets/logo1.webp';
+import logo from '../assets/logo-anacraft-v2.png';
 import { useCatalog } from '../hooks/useCatalog';
 import { useCart } from '../hooks/useCart';
 import { useFavorites } from '../hooks/useFavorites';
@@ -22,7 +22,7 @@ function ProductSearch({ id }: { id: string }) {
   }, []);
   return <form ref={ref} role="search" className="relative w-full" onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }} onSubmit={event => { event.preventDefault(); setOpen(false); navigate(query.trim() ? `/catalogo?q=${encodeURIComponent(query.trim())}` : '/catalogo'); }}>
     <label htmlFor={id} className="sr-only">Buscar produtos</label>
-    <input id={id} type="search" autoComplete="off" value={query} onFocus={() => setOpen(true)} onChange={event => { setQuery(event.target.value); setOpen(true); }} placeholder="Buscar canecas, chaveiros, presentes..." className="h-11 w-full rounded-full border border-pink-200 bg-white pl-4 pr-14 text-base text-gray-700 placeholder:text-sm" />
+    <input id={id} type="search" autoComplete="off" value={query} onFocus={() => setOpen(true)} onChange={event => { setQuery(event.target.value); setOpen(true); }} placeholder="Buscar chaveiros, presentes e personalizados..." className="h-11 w-full rounded-full border border-pink-200 bg-white pl-4 pr-14 text-base text-gray-700 placeholder:text-sm" />
     <button type="submit" aria-label="Pesquisar no catálogo" className="absolute right-0 top-0 flex h-11 w-12 items-center justify-center rounded-full text-[#b93857] hover:bg-pink-50"><Search className="h-5 w-5" /></button>
     {open && query.trim() && <div className="search-results absolute left-0 right-0 top-full z-50 mt-2 overflow-y-auto rounded-2xl border border-pink-100 bg-white p-2 shadow-xl">
       <p className="px-3 py-2 text-xs font-bold text-gray-500">{results.length} resultado(s)</p>
@@ -73,7 +73,7 @@ export function Header() {
     </div>
     <div className="page-container">
       <div className="flex min-h-16 items-center gap-3 xl:min-h-20 xl:gap-6">
-        <Link to="/" onClick={() => setMobileOpen(false)} aria-label="AnaCraft — início" className="shrink-0"><img src={logo} alt="AnaCraft Ateliê" width="140" height="70" className="h-14 w-24 object-contain sm:w-32 xl:h-18 xl:w-36" /></Link>
+        <Link to="/" onClick={() => setMobileOpen(false)} aria-label="AnaCraft — início" className="shrink-0"><img src={logo} alt="AnaCraft Ateliê" width="160" height="112" className="h-20 w-28 object-cover mix-blend-multiply sm:h-24 sm:w-36 xl:h-28 xl:w-40" /></Link>
         <div className="hidden min-w-0 flex-1 xl:block"><ProductSearch id="desktop-search" /></div>
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <button type="button" onClick={() => { setMobileOpen(false); openFavorites(); }} aria-label={`Abrir favoritos (${totalFavorites})`} className="relative flex h-11 w-11 items-center justify-center rounded-full text-gray-700 hover:bg-pink-50"><Heart strokeWidth={1.6} className={totalFavorites > 0 ? "h-6 w-6 text-[#b93857] fill-pink-100" : "h-6 w-6 text-[#b93857]"} />{totalFavorites > 0 && <span className="counter">{totalFavorites > 99 ? '99+' : totalFavorites}</span>}</button>
