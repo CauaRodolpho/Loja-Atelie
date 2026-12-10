@@ -3,6 +3,8 @@ import { Header } from "./layout/Header";
 import { Hero } from "./layout/HeroAna";
 import { FeaturedProducts } from "./layout/FeaturedProducts";
 import { HowToOrder } from './layout/HowToOrder';
+import { Faq } from './components/Faq';
+import { PoliciesPage } from './pages/PoliciesPage';
 import { Footer } from "./layout/Footer";
 import { ProductDetailPage } from "./pages/ProductDetailPage";
 import { CategoriesPage } from "./pages/CategoriesPage";
@@ -39,6 +41,7 @@ export default function App() {
                   <Categories />
                   <FeaturedProducts />
                   <HowToOrder />
+                  <Faq />
                 </>
               }
             />
@@ -48,6 +51,9 @@ export default function App() {
             <Route path="/checkout" element={<Navigate to="/encomenda" replace />} />
             <Route path="/pedido-confirmado" element={<OrderSuccessPage />} />
             <Route path="/sobre" element={<AboutPage />} />
+            <Route path="/duvidas" element={<Faq page />} />
+            <Route path="/politicas" element={<PoliciesPage />} />
+            <Route path="/politicas/:policy" element={<PoliciesPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
           </main>

@@ -64,6 +64,7 @@ export function CheckoutPage() {
           <p className="mt-3 whitespace-pre-line">{paymentText(settings?.paymentInstructions ?? '', percent, deposit)}</p>
           <p className="mt-3 whitespace-pre-line">{settings?.guidanceMessage}</p>
           <p className="mt-3">O valor final e o sinal serão confirmados pela Ana após combinar frete e ajustes. Nenhum pagamento é processado aqui.</p>
+          <p className="mt-3">Você pode consultar nossas <Link to="/politicas/encomendas" className="font-semibold text-[#a12d49] underline">condições de encomenda</Link>, <Link to="/politicas/trocas-e-cancelamentos" className="font-semibold text-[#a12d49] underline">trocas e cancelamentos</Link> e <Link to="/politicas/privacidade" className="font-semibold text-[#a12d49] underline">política de privacidade</Link> antes de continuar. Enviar fotos para produzir sua peça não autoriza divulgação.</p>
         </aside>
         {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-red-800">{error}</p>}
         <button disabled={busy || unavailable} className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#b93857] px-5 py-3 font-bold text-white disabled:opacity-50"><WhatsAppIcon />{busy ? 'Salvando sua encomenda…' : 'Registrar e continuar no WhatsApp'}</button>
