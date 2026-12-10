@@ -5,14 +5,15 @@
   background: #ffe4e8;
   color: #651b36;
 }
-.ana-hero-art { position: absolute; inset: 0; z-index: -1; }
+.ana-hero-art { position: absolute; inset: 0; z-index: -1; mask-image: linear-gradient(90deg, #000 30%, #000e 42%, #0006 57%, transparent 76%); }
 .ana-hero-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; opacity: 0; transition: opacity 500ms ease; }
 .ana-hero-art img.is-active { opacity: 1; }
 .ana-hero-inner { width: min(100%, 1800px); min-height: clamp(510px, 36.2vw, 720px); margin-inline: auto; display: grid; grid-template-columns: 54% 46%; align-items: center; }
 .ana-hero-copy { grid-column: 2; padding: 56px 40px 64px 14px; }
-.ana-hero-eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #b93857; font-family: var(--font-handwritten); font-size: clamp(26px, 2.3vw, 42px); line-height: 1.25; margin-bottom: 32px; }
+.ana-hero-eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #a63b57; font-family: var(--font-handwritten); font-size: clamp(24px, 2vw, 34px); line-height: 1.25; margin-bottom: 24px; }
 .ana-hero-eyebrow svg { transform: rotate(-12deg); flex-shrink: 0; }
 .ana-hero-copy h1 { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(38px, 3.75vw, 68px); font-weight: 700; line-height: 1.06; letter-spacing: -.045em; text-wrap: balance; }
+.ana-hero-copy h1 span { display: block; margin-top: 5px; font-family: var(--font-handwritten); font-size: 1.14em; font-weight: 600; line-height: 1.1; letter-spacing: -.015em; color: #a83355; }
 .ana-hero-description { margin-top: 22px; max-width: 600px; font-size: clamp(17px, 1.55vw, 27px); line-height: 1.45; color: #743349; }
 .ana-hero-actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 32px; }
 .ana-hero-actions a { display: inline-flex; min-height: 52px; align-items: center; justify-content: center; border-radius: 99px; padding: 12px 27px; font-size: clamp(14px, 1.2vw, 20px); font-weight: 800; text-align: center; transition: background-color 160ms ease, box-shadow 160ms ease; }
@@ -20,19 +21,18 @@
 .ana-hero-primary:hover { background: #982d47; box-shadow: 0 6px 18px #b9385720; }
 .ana-hero-secondary { color: #ad2f50; border: 1px solid #b93857; background: #fff4f64d; }
 .ana-hero-secondary:hover { background: #fff0f3; }
-.ana-hero-controls { position: relative; z-index: 2; display: flex; justify-content: center; width: fit-content; margin: -54px auto 10px; padding: 2px 6px; border: 1px solid #ffffff90; border-radius: 99px; background: #fff4f6e8; box-shadow: 0 4px 18px #651b3610; }
+.ana-hero-controls { position: relative; z-index: 2; display: flex; justify-content: center; width: fit-content; margin: -48px auto 4px; }
 .ana-hero-controls button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; color: #ad2f50; cursor: pointer; }
-.ana-hero-controls button:hover { background: #f8d8e2; }
+.ana-hero-controls button:hover .ana-hero-dot { background: #a83355; }
 .ana-hero-controls button:focus-visible, .ana-hero-actions a:focus-visible { outline: 3px solid #651b36; outline-offset: 3px; }
-.ana-hero-dot { width: 6px; height: 6px; border-radius: 99px; background: #d38b9f; }
-.ana-hero-controls [aria-current=true] .ana-hero-dot { width: 18px; background: #ad2f50; }
+.ana-hero-dot { width: 4px; height: 4px; border-radius: 99px; background: #be809480; }
+.ana-hero-controls [aria-current=true] .ana-hero-dot { width: 6px; height: 6px; background: #a83355; }
 @media (prefers-reduced-motion: reduce) { .ana-hero-art img, .ana-hero-actions a { transition: none; } }
 @media (min-width: 1800px) { .ana-hero-art img { object-position: center 46%; } }
 @media (max-width: 1023px) {
   .ana-hero { display: flex; flex-direction: column; background: #ffe4e8; }
-  .ana-hero-art { position: relative; inset: auto; z-index: 0; height: clamp(280px, 78vw, 470px); overflow: hidden; }
+  .ana-hero-art { position: relative; inset: auto; z-index: 0; height: clamp(280px, 78vw, 470px); overflow: hidden; mask-image: linear-gradient(#000 55%, #000c 74%, transparent 100%); }
   .ana-hero-art img { width: 200%; max-width: none; height: 100%; object-fit: cover; object-position: left center; }
-  .ana-hero-art::after { content: ''; position: absolute; inset: auto 0 -1px; height: 55px; background: linear-gradient(transparent, #ffe4e8); }
   .ana-hero-inner { display: block; min-height: 0; }
   .ana-hero-copy { padding: 6px 24px 24px; text-align: center; background: none; }
   .ana-hero-controls { margin: 0 auto 18px; flex-shrink: 0; }

@@ -1,21 +1,20 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Heart, Pause, Play } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import artwork from '../assets/hero-ana-reference.webp';
 import keychains from '../assets/hero-ana-keychains-v2.jpg';
 import packaging from '../assets/hero-ana-packaging-v2.jpg';
 import './hero-ana.css';
 
 const slides = [
-  { image: artwork, alt: 'Ana no ateliê com chaveiros, presentes e peças personalizadas.', eyebrow: 'Feito à mão, do seu jeitinho', title: 'Seu carinho, transformado em presente.', description: 'Chaveiros, lembranças e personalizados para guardar momentos especiais.', button: 'Escolher meu presente' },
-  { image: keychains, alt: 'Ana mostrando os detalhes de um chaveiro personalizado com espelho.', eyebrow: 'Pequenos detalhes, grandes lembranças', title: 'Um pedacinho de você em cada detalhe.', description: 'Cores, ideias e lembranças que ganham forma em um presente com a sua personalidade.', button: 'Encontrar meu personalizado' },
-  { image: packaging, alt: 'Ana preparando uma caixa de presente com laço rosa no ateliê.', eyebrow: 'Da AnaCraft até você', title: 'Preparado com carinho, feito para encantar.', description: 'Da criação à embalagem, cada detalhe recebe cuidado para tornar sua encomenda especial.', button: 'Escolher meu mimo' },
+  { image: artwork, alt: 'Ana no ateliê com chaveiros, presentes e peças personalizadas.', eyebrow: 'Da Ana, com carinho para você', title: 'Tem carinho', accent: 'em cada detalhe.', description: 'Para quem você ama, um mimo cheio de significado. Feito com calma, cuidado e um pouquinho de você.', button: 'Escolher um mimo' },
+  { image: keychains, alt: 'Ana mostrando os detalhes de um chaveiro personalizado com espelho.', eyebrow: 'Do seu jeitinho, feito com amor', title: 'Pequenos mimos,', accent: 'grandes sentimentos.', description: 'Uma cor, um nome, uma lembrança… a gente transforma seus detalhes em algo especial para levar sempre pertinho.', button: 'Criar uma lembrança' },
+  { image: packaging, alt: 'Ana preparando uma caixa de presente com laço rosa no ateliê.', eyebrow: 'Um laço, um cuidado, um sorriso', title: 'Da nossa mão', accent: 'para o seu coração.', description: 'Cada peça vai com um pedacinho do nosso carinho. Da primeira ideia ao último laço, tudo é preparado para fazer alguém sorrir.', button: 'Encontrar meu presente' },
 ];
 
 /** Experimental carousel; the production carousel remains in Hero.tsx. */
 export function Hero() {
   const [current, setCurrent] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [touching, setTouching] = useState(false);
@@ -38,10 +37,10 @@ export function Hero() {
     return () => media.removeEventListener('change', change);
   }, []);
   useEffect(() => {
-    if (paused || hovered || focused || touching || reducedMotion) return;
+    if (hovered || focused || touching || reducedMotion) return;
     const timer = window.setInterval(() => setCurrent(value => (value + 1) % slides.length), 8000);
     return () => window.clearInterval(timer);
-  }, [paused, hovered, focused, touching, reducedMotion, current]);
+  }, [hovered, focused, touching, reducedMotion, current]);
   useEffect(() => () => { pending.current++; }, []);
   const cancelSwipe = () => { touch.current = null; setTouching(false); };
   const startSwipe = (event: TouchEvent<HTMLElement>) => {
@@ -69,7 +68,7 @@ export function Hero() {
     <div className="ana-hero-inner">
       <div className="ana-hero-copy" key={current}>
         <p className="ana-hero-eyebrow">{slide.eyebrow} <Heart size={30} strokeWidth={1.5} aria-hidden="true" /></p>
-        <h1>{slide.title}</h1>
+        <h1>{slide.title}<span>{slide.accent}</span></h1>
         <p className="ana-hero-description">{slide.description}</p>
         <div className="ana-hero-actions">
           <Link to="/catalogo" className="ana-hero-primary">{slide.button}</Link>
@@ -78,10 +77,7 @@ export function Hero() {
       </div>
     </div>
     <div className="ana-hero-controls" role="group" aria-label="Controles dos destaques">
-      <button type="button" aria-label="Destaque anterior" onClick={() => goTo(current - 1)}><ChevronLeft size={20} aria-hidden="true" /></button>
       {slides.map((item, index) => <button type="button" key={item.image} aria-label={'Mostrar destaque ' + (index + 1)} aria-current={index === current ? 'true' : undefined} onClick={() => goTo(index)}><span className="ana-hero-dot" /></button>)}
-      <button type="button" aria-label="Próximo destaque" onClick={() => goTo(current + 1)}><ChevronRight size={20} aria-hidden="true" /></button>
-      {!reducedMotion && <button type="button" aria-label={paused ? 'Reproduzir destaques' : 'Pausar destaques'} onClick={() => setPaused(value => !value)}>{paused ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}</button>}
     </div>
   </section>;
 }
