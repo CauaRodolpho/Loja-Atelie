@@ -2,7 +2,7 @@ import { CategoryNavigation } from '../components/CategoryNavigation';
 import { Heart, Menu, Search, ShoppingBag, X, Gift, Truck } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
-import logo from '../assets/logo-anacraft-v2.png';
+import logo from '../assets/logo-anacraft-transparent.webp';
 import { useCatalog } from '../hooks/useCatalog';
 import { useCart } from '../hooks/useCart';
 import { useFavorites } from '../hooks/useFavorites';
@@ -74,7 +74,7 @@ export function Header() {
     </div>
     <div className="page-container">
       <div className="flex min-h-16 items-center gap-3 xl:min-h-20 xl:gap-6">
-        <Link to="/" onClick={() => setMobileOpen(false)} aria-label="AnaCraft — início" className="shrink-0"><img src={logo} alt="AnaCraft Ateliê" width="160" height="112" className="h-20 w-28 object-cover mix-blend-multiply sm:h-24 sm:w-36 xl:h-28 xl:w-40" /></Link>
+        <Link to="/" onClick={() => setMobileOpen(false)} aria-label="AnaCraft — início" className="shrink-0"><img src={logo} alt="AnaCraft Ateliê" width="160" height="112" className="h-20 w-28 object-cover sm:h-24 sm:w-36 xl:h-28 xl:w-40" /></Link>
         <div className="hidden min-w-0 flex-1 xl:block"><ProductSearch id="desktop-search" /></div>
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <button type="button" onClick={() => { setMobileOpen(false); openFavorites(); }} aria-label={`Abrir favoritos (${totalFavorites})`} className="relative flex h-11 w-11 items-center justify-center rounded-full text-gray-700 hover:bg-pink-50"><Heart strokeWidth={1.6} className={totalFavorites > 0 ? "h-6 w-6 text-[#b93857] fill-pink-100" : "h-6 w-6 text-[#b93857]"} />{totalFavorites > 0 && <span className="counter">{totalFavorites > 99 ? '99+' : totalFavorites}</span>}</button>
