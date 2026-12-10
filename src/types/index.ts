@@ -7,6 +7,7 @@ interface CustomizationOption {
 }
 
 interface Product {
+  galleryImages?: string[];
   regularPrice?: number;
   salePrice?: number | null;
   packages?: ProductPackage[];

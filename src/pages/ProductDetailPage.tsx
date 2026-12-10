@@ -1,4 +1,5 @@
 import { ProductPrice } from '../components/ProductPrice';
+import { ProductGallery } from '../components/ProductGallery';
 import { packagePrice } from '../utils/commercial';
 import { formatPrice } from '../utils/format';
 import { useState } from "react";
@@ -90,11 +91,7 @@ export const ProductDetailPage = () => {
         <div className="bg-white rounded-3xl p-4 sm:p-6 xl:p-8 shadow-xl border border-pink-100/60 grid grid-cols-1 lg:grid-cols-2 gap-6 xl:gap-10 items-start">
           <div className="flex flex-col gap-6">
             <div className="relative group overflow-hidden rounded-2xl bg-pink-50/50 border border-pink-100">
-              <img
-                src={product.imageUrl}
-                alt={product.name}
-                className="w-full aspect-square max-h-[520px] object-cover rounded-2xl transition-transform duration-500 group-hover:scale-105"
-              />
+              <ProductGallery key={product.productId} product={product} />
               <button
                 onClick={() => toggleFavorite(product)}
                 aria-pressed={isFavorite(product.productId)}

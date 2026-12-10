@@ -10,7 +10,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     const load = () => Promise.all([request<ApiProduct[]>('/products'), request<Category[]>('/categories'), request<StoreSettings>('/settings')]).then(([products, categories, settings]) => {
-      if (active) { setCatalog({ products: products.map(p => ({ ...p, productId: p.slug, category: p.category.slug, regularPrice: Number(p.price), salePrice: p.salePrice == null ? null : Number(p.salePrice), price: Number(p.salePrice ?? p.price), imageUrl: assetUrl(p.imageUrl), imageUrlSmall: p.imageUrlSmall ? assetUrl(p.imageUrlSmall) : undefined })), categories, settings: { ...settings, depositPercent: Number(settings.depositPercent) } }); setError(''); }
+      if (active) { setCatalog({ products: products.map(p => ({ ...p, productId: p.slug, category: p.category.slug, regularPrice: Number(p.price), salePrice: p.salePrice == null ? null : Number(p.salePrice), price: Number(p.salePrice ?? p.price), imageUrl: assetUrl(p.imageUrl), galleryImages: (p.galleryImages ?? []).map(assetUrl), imageUrlSmall: p.imageUrlSmall ? assetUrl(p.imageUrlSmall) : undefined })), categories, settings: { ...settings, depositPercent: Number(settings.depositPercent) } }); setError(''); }
     }).catch(e => { if (active) setError(e.message); });
     void load();
     const timer = window.setInterval(load, 30000);
