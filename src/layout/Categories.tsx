@@ -23,7 +23,7 @@ export const Categories = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {visibleCategories.map((category) => (
           <button type="button" key={category.id} onClick={() => navigate(`/catalogo?cat=${category.id}`)} className={`group relative p-3 sm:p-6 min-h-[200px] sm:min-h-[230px] rounded-3xl ${category.bgColor} border-2 border-white/80 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col justify-between overflow-hidden text-left`}>
-            <Sparkles className="absolute top-2 left-2 w-4 h-4 text-white/60 pointer-events-none" />
+            <Sparkles className={`absolute top-2 left-2 w-4 h-4 ${category.arrowColor} pointer-events-none`} aria-hidden="true" />
             <div className="flex flex-col items-center justify-center text-center w-full">
               <h3 className="font-handwritten text-[22px] sm:text-2xl font-bold text-gray-800 leading-tight">{category.title}</h3>
               <div className={`relative w-24 h-24 sm:w-28 sm:h-28 my-3 rounded-full ${category.circleBg} flex items-center justify-center shrink-0 overflow-hidden`}>
